@@ -20,8 +20,8 @@ export class ShipControls {
       rollLeft: false,    // Q
       rollRight: false,   // E
       forward: false,     // Space
-      reverse: false,     // Shift Direito ou B
-      boost: false,       // Shift Esquerdo
+      reverse: false,     // X ou B
+      boost: false,       // Shift esquerdo ou direito
       collecting: false   // G: coleta amostras enquanto pressionada
     };
 
@@ -36,7 +36,6 @@ export class ShipControls {
     this.infiniteBoost = false;
     this.orbitLocked = false;
     this.velocity = new THREE.Vector3();
-    this.angularVelocity = new THREE.Vector3();
 
     // Modos de câmera (0: 3ª pessoa padrão, 1: 3ª pessoa afastada, 2: 1ª pessoa cockpit)
     this.cameraMode = 0;
@@ -46,7 +45,6 @@ export class ShipControls {
       new THREE.Vector3(0, 0.45, 0.6)   // Cockpit
     ];
 
-    this.currentCameraPos = new THREE.Vector3();
     this.currentLookAt = new THREE.Vector3();
 
     this.bindEvents();
@@ -241,7 +239,6 @@ export class ShipControls {
     this.speed = 0;
     this.targetSpeed = 0;
     this.velocity.set(0, 0, 0);
-    this.angularVelocity.set(0, 0, 0);
   }
 
   resetUpgrades() {

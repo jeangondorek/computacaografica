@@ -7,8 +7,6 @@ export const CONFIG = {
     FOV: 65,
     NEAR: 0.5,
     FAR: 250000,
-    CAMERA_OFFSET: { x: 0, y: 2.2, z: 6.8 }, // Posição em 3ª pessoa atrás da nave
-    CAMERA_LOOK_AHEAD: 14,
     CAMERA_LERP: 0.08
   },
 
@@ -177,7 +175,6 @@ export const CONFIG = {
 
   // Cristais / Amostras por planeta
   SAMPLES_PER_PLANET: 10,
-  TOTAL_SAMPLES: 30,
   SAMPLE_REGENERATION_SECONDS: 300,
   INVENTORY: {
     initialCapacity: 3,

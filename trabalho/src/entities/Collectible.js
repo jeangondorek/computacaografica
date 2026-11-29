@@ -158,7 +158,6 @@ export class CollectibleManager {
     this.regenerationTimer = null;
     this.celestialSystem.planets.forEach(planet => {
       planet.samplesCollected = 0;
-      planet.isCheckpointActive = false;
     });
   }
 

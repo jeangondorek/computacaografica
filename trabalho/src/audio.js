@@ -144,8 +144,8 @@ export class AudioManager {
     osc.stop(now + 0.23);
   }
 
-  // Som de Checkpoint seguro ativado (fanfarra sintetizada triunfal)
-  playCheckpointActivated() {
+  // Som de sincronização orbital ativada (fanfarra sintetizada triunfal)
+  playOrbitSync() {
     if (!this.initialized || !this.ctx || this.isMuted) return;
     const now = this.ctx.currentTime;
     const melody = [

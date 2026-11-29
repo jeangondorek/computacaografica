@@ -363,8 +363,8 @@ test('laço principal pausa menus e sincroniza órbita antes de atualizar a câm
   Object.assign(game, {
     clock: {getDelta: () => 1 / 60},
     renderer: {render() { rendered++; }},
-    audio: {updateEngine() {}, playCheckpointActivated() {}},
-    hud: {update() {}, showCheckpointNotification() {}},
+    audio: {updateEngine() {}, playOrbitSync() {}},
+    hud: {update() {}, showNotification() {}},
     sun: {update() {}},
     asteroidField: {update() {}, updateInstances() {}, checkCollision: () => ({collided: false})},
     merchantShip: {update() {}}, starfield: {update() {}},

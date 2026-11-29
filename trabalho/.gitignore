@@ -1,0 +1,8 @@
+# Dependências instaladas não são necessárias: o projeto usa libs/three.
+node_modules/
+
+# Arquivos temporários locais.
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/

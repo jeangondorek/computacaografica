@@ -189,23 +189,6 @@ body, html {
 .dot-forest { background: #00ff88; box-shadow: 0 0 6px #00ff88; }
 .dot-ice { background: #00d4ff; box-shadow: 0 0 6px #00d4ff; }
 
-.checkpoint-badge {
-  font-size: 9px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #64748b;
-  letter-spacing: 1px;
-  margin-left: 6px;
-}
-
-.checkpoint-badge.active {
-  background: rgba(0, 255, 136, 0.25);
-  color: #00ff88;
-  border: 1px solid rgba(0, 255, 136, 0.5);
-  box-shadow: 0 0 8px rgba(0, 255, 136, 0.3);
-}
-
 .total-samples-count {
   margin-top: 8px;
   padding-top: 6px;
@@ -286,7 +269,7 @@ body, html {
 /* =========================================
    NOTIFICAÇÃO DE CHECKPOINT ATIVADO
    ========================================= */
-#checkpoint-alert {
+#system-alert {
   position: absolute;
   top: 18%;
   left: 50%;
@@ -306,7 +289,7 @@ body, html {
   border: 2px solid #a7f3d0;
 }
 
-#checkpoint-alert.visible {
+#system-alert.visible {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
@@ -357,7 +340,6 @@ body, html {
 }
 
 .title-danger { color: #ff3344; text-shadow: 0 0 15px rgba(255, 51, 68, 0.6); }
-.title-victory { color: #00ff88; text-shadow: 0 0 20px rgba(0, 255, 136, 0.8); }
 .title-info { color: #38bdf8; }
 
 .modal-desc {

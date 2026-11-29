@@ -1,6 +1,6 @@
 // Interface HUD (Heads-Up Display) em Tempo Real
 // Exibe Integridade da Nave, Tanque de Boost, Amostras Coletadas por Planeta,
-// Velocímetro, Bússola/Radar 3D para objetivos e Notificações de Checkpoint
+// Velocímetro, Bússola/Radar 3D para objetivos e Notificações de sistema
 
 import * as THREE from 'three';
 
@@ -18,8 +18,8 @@ export class HUD {
       targetName: document.getElementById('target-name'),
       radarArrow: document.getElementById('radar-arrow'),
       targetElevation: document.getElementById('target-elevation'),
-      checkpointAlert: document.getElementById('checkpoint-alert'),
-      checkpointAlertText: document.getElementById('checkpoint-alert-text'),
+      systemAlert: document.getElementById('system-alert'),
+      systemAlertText: document.getElementById('system-alert-text'),
       deathScreen: document.getElementById('death-screen')
     };
 
@@ -132,15 +132,15 @@ export class HUD {
   }
 
   // Exibe uma notificação breve de sistema
-  showCheckpointNotification(planetName) {
-    if (!this.domElements.checkpointAlert) return;
+  showNotification(message) {
+    if (!this.domElements.systemAlert) return;
     if (this.alertTimeout) clearTimeout(this.alertTimeout);
 
-    this.domElements.checkpointAlertText.textContent = planetName;
-    this.domElements.checkpointAlert.classList.add('visible');
+    this.domElements.systemAlertText.textContent = message;
+    this.domElements.systemAlert.classList.add('visible');
 
     this.alertTimeout = setTimeout(() => {
-      this.domElements.checkpointAlert.classList.remove('visible');
+      this.domElements.systemAlert.classList.remove('visible');
     }, 4500);
   }
 

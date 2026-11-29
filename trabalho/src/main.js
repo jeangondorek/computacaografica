@@ -160,13 +160,13 @@ export class Game {
       }
       if (e.code === 'Digit5' || e.code === 'Numpad5') {
         this.marketManager.addTestCredits(1000);
-        this.hud.showCheckpointNotification('Hack: +1000 créditos adicionados.');
+        this.hud.showNotification('Hack: +1000 créditos adicionados.');
         if (this.marketOpen) this.renderMarket();
       }
       if ((e.code === 'Digit0' || e.code === 'Numpad0') && !e.repeat) {
         this.collectibleManager.clearCollectedSamples();
         this.marketManager.syncContractProgress();
-        this.hud.showCheckpointNotification('Hack: estoque de amostras zerado.');
+        this.hud.showNotification('Hack: estoque de amostras zerado.');
         if (this.marketOpen) this.renderMarket();
       }
       if (e.code === 'KeyM' && !e.repeat) {
@@ -222,7 +222,7 @@ export class Game {
     if (this.ship.isDead) return;
     const distance = this.ship.mesh.position.distanceTo(this.merchantShip.getWorldPosition());
     if (distance > 1400) {
-      this.hud.showCheckpointNotification('Aproxime-se da nave cargueira para negociar [M].');
+      this.hud.showNotification('Aproxime-se da nave cargueira para negociar [M].');
       return;
     }
 
@@ -307,7 +307,7 @@ export class Game {
     const collected = this.collectibleManager.fillHackStock(5);
     collected.forEach(sample => this.marketManager.registerSample(sample));
     this.marketManager.syncContractProgress();
-    this.hud.showCheckpointNotification('Hack: estoque preenchido com 5 amostras de cada planeta.');
+    this.hud.showNotification(`Hack: ${collected.length} amostras adicionadas; capacidade de 5 por planeta.`);
     if (this.marketOpen) this.renderMarket();
   }
 
@@ -336,7 +336,7 @@ export class Game {
     if (this.syncedPlanet) {
       this.syncedPlanet = null;
       this.controls.orbitLocked = false;
-      this.hud.showCheckpointNotification('Voo Livre: Órbita Desconectada');
+      this.hud.showNotification('Voo Livre: Órbita Desconectada');
       const syncBtn = document.getElementById('sync-orbit-btn');
       if (syncBtn) syncBtn.style.background = 'rgba(14, 165, 233, 0.25)';
       return;
@@ -362,12 +362,12 @@ export class Game {
       this.controls.orbitLocked = true;
       this.controls.resetMotion();
       this.lastPlanetWorldPos.copy(closestPlanet.getWorldPosition());
-      this.audio.playCheckpointActivated();
-      this.hud.showCheckpointNotification(`🛰️ ÓRBITA SINCRONIZADA com ${closestPlanet.config.name}!`);
+      this.audio.playOrbitSync();
+      this.hud.showNotification(`🛰️ ÓRBITA SINCRONIZADA com ${closestPlanet.config.name}!`);
       const syncBtn = document.getElementById('sync-orbit-btn');
       if (syncBtn) syncBtn.style.background = 'rgba(0, 255, 136, 0.45)';
     } else {
-      this.hud.showCheckpointNotification('Aproxime-se da órbita de um planeta para sincronizar [O]!');
+      this.hud.showNotification('Aproxime-se da órbita de um planeta para sincronizar [O]!');
     }
   }
 
@@ -401,7 +401,7 @@ export class Game {
     this.merchantShip.update(delta);
     const regeneratedSamples = this.collectibleManager.update(delta);
     if (regeneratedSamples) {
-      this.hud.showCheckpointNotification('Amostras esgotadas regeneradas. Seu estoque foi preservado.');
+      this.hud.showNotification('Amostras esgotadas regeneradas. Seu estoque foi preservado.');
     }
 
     // 2.5 Sincronização Orbital: Move a nave junto com o planeta sincronizado

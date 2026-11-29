@@ -44,7 +44,7 @@ export class CelestialSystem {
     const loader = new THREE.TextureLoader();
     let material;
 
-    if (config.type === 'red' || config.type === 'lava') {
+    if (config.type === 'red') {
       // 1. Planeta Vermelho: MeshStandardMaterial com crosta vulcânica HD e magma emissivo
       const redTex = loader.load('./assets/planets/planet_vermelho.png');
       redTex.colorSpace = THREE.SRGBColorSpace;
@@ -62,7 +62,7 @@ export class CelestialSystem {
         roughness: 0.85,
         metalness: 0.15
       });
-    } else if (config.type === 'water' || config.type === 'forest') {
+    } else if (config.type === 'water') {
       // Superfície de Oceanus com mapa UV local.
       const waterTex = loader.load('./assets/planets/planet_agua.png');
       waterTex.colorSpace = THREE.SRGBColorSpace;
@@ -88,7 +88,6 @@ export class CelestialSystem {
 
     // Camada de Nuvens para o planeta de Água (Oceanus)
     let cloudsMesh = null;
-    let atmosphereMesh = null;
     if (config.hasClouds) {
       const cloudsTex = this.textureGenerator.createCloudsTexture();
       const cloudsGeo = new THREE.SphereGeometry(config.radius * 1.018, 48, 48);
@@ -115,41 +114,15 @@ export class CelestialSystem {
       });
       const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
       planetGroup.add(atmoMesh);
-      atmosphereMesh = atmoMesh;
     }
 
-    // Sistema de Anéis de Gelo para Cryo ou Anel Denso de Asteroides
-    let ringsMesh = null;
-    let ringAsteroidGroup = null;
-    let localAsteroids = [];
-    let importedModel = null;
-
-    if (config.hasDenseAsteroidRing) {
-      // AsteroidField cria o cinturão a partir de asteroid.glb.
-      ringAsteroidGroup = null;
-      ringsMesh = null;
-    } else if (config.hasRings) {
-      const ringsTex = this.textureGenerator.createRingsTexture();
-      const ringGeo = new THREE.RingGeometry(config.ringInnerRadius, config.ringOuterRadius, 64);
-      ringGeo.rotateX(Math.PI / 2.3);
-      const ringMat = new THREE.MeshBasicMaterial({
-        map: ringsTex,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.88
-      });
-      ringsMesh = new THREE.Mesh(ringGeo, ringMat);
-      planetGroup.add(ringsMesh);
-    }
-
-    // Usa o planeta/cinturão trazido pelo usuário e convertido do .blend.
+    // Geometria de Ignis exportada do arquivo Blender preservado em itens/.
     if (config.type === 'red') {
       const planetLoader = new GLTFLoader();
       planetLoader.load('./itens/planet-textured.glb', (gltf) => {
         const importedPlanet = gltf.scene;
         planetMesh.visible = false;
         importedPlanet.rotation.y = planetMesh.rotation.y;
-        importedModel = importedPlanet;
         planetGroup.userData.importedModel = importedPlanet;
         const redTexture = loader.load('./assets/planets/planet_vermelho.png');
         redTexture.colorSpace = THREE.SRGBColorSpace;
@@ -185,10 +158,6 @@ export class CelestialSystem {
 
     // Oceanus e Kronos usam esferas com mapas UV locais. O anel de Kronos
     // é montado em AsteroidField com o modelo asteroid.glb disponível.
-
-    // Checkpoints foram removidos: não há anel de renascimento nos planetas.
-    const checkpointRing = null;
-    const checkpointRingMat = null;
 
     // Criação das Luas Orbitais com textura lunar de alta definição
     const planetMoons = [];
@@ -245,15 +214,11 @@ export class CelestialSystem {
       orbitGroup,
       planetGroup,
       mesh: planetMesh,
-      importedModel,
       cloudsMesh,
-      checkpointRing,
-      checkpointRingMat,
       moons: planetMoons,
-      ringAsteroidGroup,
-      localAsteroids,
+      ringAsteroidGroup: null,
+      localAsteroids: [],
       samplesCollected: 0,
-      isCheckpointActive: false,
       // Helper para obter a posição absoluta no espaço 3D global
       getWorldPosition: () => {
         const v = new THREE.Vector3();
@@ -300,15 +265,6 @@ export class CelestialSystem {
       // Rotação do anel perigoso de asteroides (Planeta Mais Difícil)
       if (p.ringAsteroidGroup) {
         p.ringAsteroidGroup.rotation.y += 0.0014 * frames;
-      }
-
-      // Pulsação suave do anel de checkpoint
-      if (p.checkpointRing) {
-        p.checkpointRing.rotation.z += 0.005 * frames;
-        if (p.isCheckpointActive) {
-          const pulse = 0.65 + Math.sin(Date.now() * 0.004) * 0.25;
-          p.checkpointRingMat.opacity = pulse;
-        }
       }
 
       // Translação e rotação das luas em torno do planeta
