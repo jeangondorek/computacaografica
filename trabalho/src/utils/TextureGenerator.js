@@ -1,10 +1,9 @@
 // Gerador Procedural de Texturas Autorais usando HTML5 Canvas e Three.js
-// Cria texturas 100% originais e autorais sem depender de imagens externas baixadas,
-// atendendo diretamente aos critérios de avaliação da disciplina de Computação Gráfica.
+// Gera mapas por código; a cena também usa imagens e materiais de modelos externos.
 
 import * as THREE from 'three';
 
-// Implementação leve de Simplex/Perlin Noise 2D para geração procedural
+// Ruído de gradiente 2D do tipo Perlin para geração procedural
 class SimpleNoise {
   constructor(seed = 12345) {
     this.p = new Uint8Array(512);
@@ -112,6 +111,7 @@ export class TextureGenerator {
 
     ctx.putImageData(imgData, 0, 0);
     const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.ClampToEdgeWrapping;
     this.cache.set('sun', texture);
@@ -186,10 +186,12 @@ export class TextureGenerator {
     eCtx.putImageData(eImgData, 0, 0);
 
     const diffuse = new THREE.CanvasTexture(canvas);
+    diffuse.colorSpace = THREE.SRGBColorSpace;
     diffuse.wrapS = THREE.RepeatWrapping;
     diffuse.wrapT = THREE.ClampToEdgeWrapping;
 
     const emissive = new THREE.CanvasTexture(emissiveCanvas);
+    emissive.colorSpace = THREE.SRGBColorSpace;
     emissive.wrapS = THREE.RepeatWrapping;
     emissive.wrapT = THREE.ClampToEdgeWrapping;
 
@@ -269,6 +271,7 @@ export class TextureGenerator {
 
     ctx.putImageData(imgData, 0, 0);
     const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.ClampToEdgeWrapping;
     this.cache.set('forest', texture);
@@ -308,6 +311,7 @@ export class TextureGenerator {
 
     ctx.putImageData(imgData, 0, 0);
     const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.ClampToEdgeWrapping;
     this.cache.set('clouds', texture);
@@ -356,6 +360,7 @@ export class TextureGenerator {
 
     ctx.putImageData(imgData, 0, 0);
     const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.ClampToEdgeWrapping;
     this.cache.set('ice', texture);
@@ -389,6 +394,7 @@ export class TextureGenerator {
     ctx.fillRect(size * 0.48, 0, size * 0.04, 32);
 
     const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
     this.cache.set('rings', texture);
     return texture;
   }
@@ -438,6 +444,7 @@ export class TextureGenerator {
     }
 
     const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.ClampToEdgeWrapping;
     this.cache.set('moon', texture);
@@ -471,6 +478,7 @@ export class TextureGenerator {
     ctx.putImageData(imgData, 0, 0);
 
     const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.RepeatWrapping;
     this.cache.set('asteroid', texture);
@@ -525,6 +533,7 @@ export class TextureGenerator {
     ctx.fillRect(size * 0.1, size * 0.55, size * 0.8, 4);
 
     const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
     this.cache.set('hull', texture);
     return texture;
   }
@@ -572,6 +581,7 @@ export class TextureGenerator {
     ctx.fillRect(0, 0, size, size);
 
     const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
     this.cache.set(key, texture);
     return texture;
   }

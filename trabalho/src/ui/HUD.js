@@ -17,17 +17,17 @@ export class HUD {
       targetDistance: document.getElementById('target-distance'),
       targetName: document.getElementById('target-name'),
       radarArrow: document.getElementById('radar-arrow'),
+      targetElevation: document.getElementById('target-elevation'),
       checkpointAlert: document.getElementById('checkpoint-alert'),
       checkpointAlertText: document.getElementById('checkpoint-alert-text'),
-      deathScreen: document.getElementById('death-screen'),
-      victoryScreen: document.getElementById('victory-screen')
+      deathScreen: document.getElementById('death-screen')
     };
 
     this.alertTimeout = null;
   }
 
   // Atualização frame a frame das métricas do HUD
-  update(ship, speedInfo, celestialSystem, collectibleManager, camera) {
+  update(ship, speedInfo, celestialSystem, collectibleManager, camera, merchantShip) {
     if (!this.domElements.healthBar) return;
 
     // 1. Integridade da Nave
@@ -69,7 +69,7 @@ export class HUD {
     celestialSystem.planets.forEach(p => {
       const statEl = document.getElementById(`stat-${p.config.id}`);
       if (statEl) {
-        statEl.textContent = `${p.samplesCollected}/5`;
+        statEl.textContent = `${p.samplesCollected}/${collectibleManager.capacityPerPlanet}`;
       }
     });
 
@@ -77,15 +77,23 @@ export class HUD {
 
     // 5. Radar e Direcionador do Alvo Mais Próximo
     const nearest = collectibleManager.getNearestActiveSample(ship.mesh.position);
-    if (nearest) {
+    if (collectibleManager.totalCollected >= collectibleManager.inventoryCapacity && merchantShip) {
+      const target = merchantShip.getWorldPosition();
+      this.domElements.targetName.textContent = 'Estoque cheio: volte ao mercado [M]';
+      this.domElements.targetDistance.textContent = `${Math.round(ship.mesh.position.distanceTo(target))} unidades`;
+      this.updateRadarArrow(target, ship.mesh, camera);
+    } else if (nearest) {
       this.domElements.targetName.textContent = `Amostra em ${nearest.crystal.planetName}`;
       this.domElements.targetDistance.textContent = `${Math.round(nearest.distance)} unidades`;
 
       // Projeta a posição do alvo na tela para guiar o radar/seta
       this.updateRadarArrow(nearest.position, ship.mesh, camera);
     } else {
-      this.domElements.targetName.textContent = 'Todas as Amostras Coletadas!';
-      this.domElements.targetDistance.textContent = 'Missão Concluída';
+      this.domElements.targetName.textContent = 'Sem amostras livres';
+      this.domElements.targetDistance.textContent = collectibleManager.regenerationTimer !== null
+        ? `Regeneração em ${Math.ceil(collectibleManager.regenerationTimer)} s`
+        : 'Entregue as amostras no mercado';
+      if (this.domElements.targetElevation) this.domElements.targetElevation.textContent = '';
       if (this.domElements.radarArrow) {
         this.domElements.radarArrow.style.display = 'none';
       }
@@ -102,8 +110,10 @@ export class HUD {
     const toTarget = targetPos.clone().sub(shipPos).normalize();
 
     // Direção frontal e lateral da nave
-    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(shipMesh.quaternion);
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(shipMesh.quaternion);
+    // Base da câmera para coincidir com a tela, inclusive durante rolagens.
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
 
     const dotForward = forward.dot(toTarget);
     const dotRight = right.dot(toTarget);
@@ -113,6 +123,12 @@ export class HUD {
     let angleDeg = angleRad * (180 / Math.PI);
 
     this.domElements.radarArrow.style.transform = `rotate(${angleDeg}deg)`;
+    const elevation = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(up.dot(toTarget), -1, 1)));
+    if (this.domElements.targetElevation) {
+      this.domElements.targetElevation.textContent = Math.abs(elevation) < 3
+        ? 'Alvo na mesma altura da visão'
+        : `${elevation > 0 ? '↑ Acima' : '↓ Abaixo'}: ${Math.round(Math.abs(elevation))}°`;
+    }
   }
 
   // Exibe uma notificação breve de sistema
@@ -135,17 +151,6 @@ export class HUD {
         this.domElements.deathScreen.classList.add('visible');
       } else {
         this.domElements.deathScreen.classList.remove('visible');
-      }
-    }
-  }
-
-  // Tela de Vitória ao coletar os 12 cristais
-  showVictoryScreen(show = true) {
-    if (this.domElements.victoryScreen) {
-      if (show) {
-        this.domElements.victoryScreen.classList.add('visible');
-      } else {
-        this.domElements.victoryScreen.classList.remove('visible');
       }
     }
   }

@@ -34,6 +34,7 @@ export class ShipControls {
     this.boostCapacity = CONFIG.SHIP.boostMaxFuel;
     this.fuelLevel = 0;
     this.infiniteBoost = false;
+    this.orbitLocked = false;
     this.velocity = new THREE.Vector3();
     this.angularVelocity = new THREE.Vector3();
 
@@ -54,6 +55,11 @@ export class ShipControls {
   bindEvents() {
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     window.addEventListener('keyup', (e) => this.onKeyUp(e));
+    window.addEventListener('blur', () => this.clearKeys());
+  }
+
+  clearKeys() {
+    Object.keys(this.keys).forEach(key => { this.keys[key] = false; });
   }
 
   onKeyDown(e) {
@@ -93,7 +99,7 @@ export class ShipControls {
         break;
       case 'KeyC':
         // Alterna entre os modos de câmera
-        this.cameraMode = (this.cameraMode + 1) % this.cameraOffsets.length;
+        if (!e.repeat) this.cameraMode = (this.cameraMode + 1) % this.cameraOffsets.length;
         break;
       case 'KeyG':
         this.keys.collecting = true;
@@ -146,7 +152,7 @@ export class ShipControls {
     }
   }
 
-  update(delta) {
+  update(delta, { updateCamera = true } = {}) {
     if (this.ship.isDead) return;
 
     // 1. Gerenciamento do Tanque de Boost (Turbo Warp)
@@ -164,7 +170,9 @@ export class ShipControls {
     }
 
     // 2. Cálculo da Velocidade Alvo
-    if (isBoosting) {
+    if (this.orbitLocked) {
+      this.resetMotion();
+    } else if (isBoosting) {
       this.targetSpeed = this.boostSpeed;
     } else if (this.keys.forward) {
       this.targetSpeed = this.speedLimit;
@@ -177,7 +185,7 @@ export class ShipControls {
 
     // Interpolação de aceleração
     const accelRate = (this.targetSpeed > this.speed) ? CONFIG.SHIP.acceleration : CONFIG.SHIP.deceleration;
-    this.speed = THREE.MathUtils.lerp(this.speed, this.targetSpeed, Math.min(1.0, accelRate * delta * 0.05));
+    this.speed = THREE.MathUtils.lerp(this.speed, this.targetSpeed, 1 - Math.exp(-accelRate * delta * 0.05));
 
     // 3. Rotação e Manobrabilidade
     const rotSpeed = 1.6;
@@ -212,7 +220,7 @@ export class ShipControls {
     this.ship.mesh.position.addScaledVector(this.velocity, delta);
 
     // 5. Atualização da Câmera em 3ª Pessoa (Chase Camera com Lerp)
-    this.updateCamera(delta, isBoosting);
+    if (updateCamera) this.updateCamera(delta, isBoosting);
 
     // 6. Atualização visual dos efeitos da nave
     const throttleRatio = Math.max(0, this.speed / this.speedLimit);
@@ -242,6 +250,9 @@ export class ShipControls {
     this.engineLevel = 0;
     this.boostCapacity = CONFIG.SHIP.boostMaxFuel;
     this.fuelLevel = 0;
+    this.infiniteBoost = false;
+    this.orbitLocked = false;
+    this.resetMotion();
   }
 
   updateCamera(delta, isBoosting) {
@@ -264,13 +275,14 @@ export class ShipControls {
       .add(this.ship.mesh.position);
 
     // Suavização da câmera (Lerp)
-    const lerpFactor = (this.cameraMode === 2) ? 1.0 : CONFIG.WORLD.CAMERA_LERP;
+    const lerpFactor = (this.cameraMode === 2) ? 1.0 : 1 - Math.pow(1 - CONFIG.WORLD.CAMERA_LERP, delta * 60);
     this.camera.position.lerp(idealPosition, lerpFactor);
 
     if (this.currentLookAt.lengthSq() === 0) {
       this.currentLookAt.copy(lookAhead);
     } else {
-      this.currentLookAt.lerp(lookAhead, lerpFactor * 1.5);
+      const lookFactor = this.cameraMode === 2 ? 1 : 1 - Math.pow(1 - CONFIG.WORLD.CAMERA_LERP * 1.5, delta * 60);
+      this.currentLookAt.lerp(lookAhead, lookFactor);
     }
 
     this.camera.lookAt(this.currentLookAt);
@@ -278,7 +290,7 @@ export class ShipControls {
     // Efeito sutil de FOV dinâmico durante boost
     const speedRatio = Math.min(1, Math.abs(this.speed) / CONFIG.SHIP.maxBoostSpeed);
     const targetFov = CONFIG.WORLD.FOV + speedRatio * 25;
-    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, delta * 3.0);
+    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, 1 - Math.exp(-delta * 3));
     this.camera.updateProjectionMatrix();
   }
 }

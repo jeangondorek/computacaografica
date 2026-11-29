@@ -1,120 +1,99 @@
-# 🚀 Explorador Estelar — Trabalho Final de Computação Gráfica
+# Explorador Estelar
 
-Aplicação gráfica interativa desenvolvida em **Three.js** com modelagem 3D, simulação espacial e dinâmica de jogo em terceira pessoa.
+Jogo de exploração espacial em Three.js, desenvolvido para o trabalho final de Computação Gráfica. Pilote uma nave, colete amostras, entregue contratos ao cargueiro e compre melhorias.
 
----
+## Executar
 
-## 🎯 Proposta e Mecânicas Implementadas
+Na raiz do repositório, com Python instalado:
 
-- **Universo e Proporções Cósmicas:**
-  - **Sol Central (Sol Prime):** Fonte de luz pontual com coroa incandescente de plasma e iluminação dinâmica de todo o sistema.
-  - **Planeta Ignis (Lava):** Planeta menor (tamanho da nossa Lua, raio 125) com crosta basáltica e fissuras de magma emissivas, orbitado pela lua vulcânica *Piro*.
-  - **Planeta Gaea (Floresta):** Planeta mediano (tamanho entre a Terra e a Lua, raio 260) com continentes verdes, oceanos azuis, camada de nuvens rotativa independente e a lua craterada *Selene*.
-  - **Planeta Cryo (Gelo):** Super-planeta gigante (raio 480) com placas glaciais, fissuras azuis, sistema de anéis de gelo e duas luas (*Frost-1* e *Glacies*).
-  - **Escala e Navegabilidade:** A nave possui proporção reduzida diante dos planetas gigantes, com distâncias de 3.400 a 14.200 unidades, exigindo planejamento e uso da propulsão turbo para viagens interplanetárias.
+```sh
+python -m http.server 8000 --directory trabalho
+```
 
-- **Objetivo Científico:**
-  - Em cada um dos 3 planetas, há **5 amostras científicas** (cristais facetados e reluzentes) orbitando em altitudes diferentes.
-  - Cada planeta possui 10 amostras em posições aleatórias. O estoque começa com apenas 1 espaço e pode ser ampliado até 15 espaços, com no máximo 5 amostras de cada planeta.
-  - Ao vender um contrato, as amostras entregues saem do estoque e podem ser coletadas novamente.
-  - Depois que todas as 30 amostras forem esgotadas, novas amostras são geradas em posições diferentes após 5 minutos.
+Abra http://localhost:8000. A biblioteca e os recursos são locais; não é necessário instalar pacotes para jogar. O navegador precisa suportar WebGL 2 e import maps. Em Linux/macOS, pode ser necessário usar `python3`.
 
-- **Mercado Orbital:**
-  - Uma nave cargueira funciona como comprador e base de operações, sem exigir pouso nos planetas.
-  - Próximo dela, a tecla **M** abre três contratos aleatórios de coleta.
-  - Os contratos rendem créditos para comprar tanque de turbo maior e upgrades de motor.
-  - O item **Conserto** recupera 10 pontos de vida por compra, até o máximo do casco.
-  - A exploração continua depois que todas as amostras são coletadas; a tela de vitória não encerra mais o jogo.
+## Mundo e progressão
 
-- **Obstáculos e Dano:**
-  - Dois extensos cinturões de asteroides posicionados entre as órbitas planetárias (*Cinturão de Brasas* e *Cinturão Glacial*).
-  - Detecção de colisão física por esferas delimitadoras; cada impacto causa dano ao casco da nave, aciona o escudo de força e empurra a nave.
-  - Se a integridade da nave chegar a zero, a nave é destruída e a tentativa é reiniciada desde o início, perdendo estoque, créditos e upgrades.
+- Sol Prime: raio 2.600; luz pontual, textura procedural e coroa.
+- Ignis: raio 420, distância orbital 7.500, lua Piro.
+- Oceanus: raio 850, distância orbital 18.000, nuvens e lua Tritão.
+- Kronos: raio 1.600, distância orbital 34.000, anel de 520 asteroides e luas Titanis/Fobos-X.
+- Dois cinturões somam 2.000 asteroides; outros 450 percorrem o espaço.
+- São 10 amostras por planeta, 30 no total. O estoque começa com 3 espaços (1 amostra de cada planeta). Cada melhoria de estoque custa 250 créditos e adiciona 1 espaço por planeta, até 5 de cada tipo e 15 no total.
+- As amostras entregues ficam esgotadas. Quando não há mais amostras livres, a regeneração começa e dura 5 minutos de simulação. Ela repõe as esgotadas em novas posições e preserva as que estão guardadas.
+- O jogo continua após a coleta, sem uma tela de vitória final.
+- Colisões com Sol, planetas, luas e asteroides causam dano. A morte zera estoque, créditos, contrato e melhorias; o botão de reinício recarrega a cena.
+- Mercado e ajuda pausam a simulação. Perder o foco limpa as teclas pressionadas.
 
-- **HUD e Telemetria em Tempo Real:**
-  - Barra de integridade do casco e medidor de combustível do turbo (Boost/Warp).
-  - Velocímetro em tempo real.
-  - Radar com bússola 3D angular apontando em tempo real para a amostra ativa mais próxima.
-  - Contador de estoque de amostras por planeta.
+## Mercado
 
-- **Conteúdo Autoral e Conceitos de Computação Gráfica (Avaliação da Disciplina):**
-  - **Texturas 100% Autorais e Procedurais:** Geradas dinamicamente via código com ruído Perlin/Simplex no HTML5 Canvas (`TextureGenerator.js`), sem depender de imagens baixadas da internet.
-  - **Transformações Hierárquicas:** Grupos de translação orbital e rotação axial em cascata (Sol -> Planetas -> Nuvens -> Luas -> Cristais).
-  - **Materiais e Iluminação:** `MeshStandardMaterial` e `MeshPhysicalMaterial` com mapas difusos, emissivos, rugosidade, metalicidade e transparência.
-  - **Sintetizador de Áudio Procedural:** Sons sintetizados via Web Audio API (zumbido de motor espacial, propulsão turbo, carrilhão de coleta de cristais, explosão e impacto metálico).
+Aproxime-se a até 1.400 unidades do centro do cargueiro e pressione M.
 
----
+São sorteadas três ofertas, com pelo menos uma de **1 unidade** em posição aleatória. Só participam planetas que ainda têm amostras disponíveis, incluindo as guardadas; a quantidade solicitada não excede esse total.
 
-## 🕹️ Controles de Pilotagem
+É possível fazer **entregas parceladas**. Exemplo: em um contrato de 3 unidades com estoque de 1, faça três viagens e entregue uma por vez. A interface separa amostras entregues e amostras no estoque. O pagamento integral ocorre apenas ao concluir, uma única vez.
+
+O botão **Cancelar contrato** libera a escolha de outro contrato. Amostras já entregues não são devolvidas e não há pagamento pelo contrato cancelado; amostras ainda no estoque são preservadas.
+
+Melhorias disponíveis: motor, tanque de turbo, casco, capacidade do estoque (mais 1 amostra por planeta por melhoria, até 5 de cada tipo) e conserto de 10 pontos de vida. Créditos são armazenados localmente e zerados na morte; recarregar a página manualmente preserva somente os créditos, não o restante da partida.
+
+## Controles
 
 | Tecla | Ação |
-| :--- | :--- |
-| **W** / **S** | Arfagem (*Pitch*): Inclina o bico da nave para baixo / cima |
-| **A** / **D** | Guinada (*Yaw*): Gira a nave para a esquerda / direita (com inclinação suave de asa) |
-| **Q** / **E** | Rolagem (*Roll*): Gira a nave no próprio eixo lateral |
-| **ESPAÇO** | Acelerar propulsor frontal |
-| **SHIFT** | Propulsão Turbo (*Warp Boost* para cruzar o espaço interplanetário) |
-| **X** / **B** | Freio de emergência / Ré |
-| **C** | Alternar Câmera (3ª Pessoa próxima / 3ª Pessoa ampla / Cockpit) |
-| **H** | Exibir / ocultar guia de comandos na tela |
-| **G** (segurar) | Coletar a amostra quando a nave estiver próxima |
-| **9** | Atalho de teste: preencher o estoque com 5 amostras de cada planeta |
-| **5** | Atalho de teste: adicionar 1000 créditos |
-| **0** | Atalho de teste: zerar as amostras coletadas |
-| **8** | Ativar / desativar turbo infinito |
-| **M** | Abrir o mercado perto da nave cargueira |
+| --- | --- |
+| W / S ou setas verticais | Inclinar a nave |
+| A / D ou setas horizontais | Girar para os lados |
+| Q / E | Rolagem |
+| Espaço | Acelerar |
+| Espaço + Shift | Turbo |
+| X / B | Frear e dar ré |
+| O | Sincronizar com o deslocamento do planeta próximo, zerando o movimento relativo |
+| G, segurado | Coletar amostra a até 32 unidades |
+| C | Alternar câmera próxima, afastada e cockpit |
+| H | Abrir/fechar ajuda |
+| M | Abrir/fechar mercado próximo ao cargueiro |
 
----
+A propulsão manual desativa a sincronização orbital. O radar indica direção horizontal e elevação em relação à visão da câmera. Com o estoque cheio, orienta o retorno ao cargueiro.
 
-## 🚀 Como Executar o Projeto
+Atalhos de teste: **9** amplia o estoque e preenche até 5 amostras disponíveis por planeta; **0** limpa o estoque e reativa amostras; **5** adiciona 1.000 créditos; **8** alterna turbo infinito.
 
-Como o Three.js utiliza módulos ES6 nativos (`import`/`export`), basta rodar um servidor HTTP local:
+## Recursos e autoria
 
-### Opção 1: Via script pronto
-```bash
-cd /home/jean/GIT/computacaografica/trabalho
-./run.sh
+O projeto combina conteúdo procedural, composição própria e modelos/imagens externos. Não se atribui autoria integral aos recursos importados.
+
+- `Spaceship-HY-21.glb`: modelo externo com UVs, cor, normal, emissão e metalicidade/rugosidade embutidos. Os metadados identificam **JJ_gameasset / Jungle Jim**. Os arquivos `hull_diffuse.png` e `hull_normal.png` correspondem aos mapas embutidos.
+- `asteroid.glb`: modelo externo exportado do Blender, com mapas PBR embutidos. A distribuição, as cores das instâncias e as colisões são definidas pelo jogo.
+- `planet-textured.glb`: geometria importada usada em Ignis, com a textura local `planet_vermelho.png`. Oceanus e Kronos usam esferas e os mapas `planet_agua.png` e `planet_anel.png`.
+- `moon_hd.png` e `space_bg.jpg`: imagens externas utilizadas nas luas e no fundo.
+- `TextureGenerator.js`: geração por Canvas de Sol, nuvens, halos e materiais procedurais alternativos. Existem outros geradores no arquivo que não são usados na cena atual.
+- Cargueiro, cristais, órbitas, estrelas, efeitos de propulsão/escudo, interface e integração das mecânicas são construídos pelo código do projeto. O áudio é sintetizado com Web Audio.
+
+Fontes registradas no material de desenvolvimento fornecido pelo autor: [BlenderSwap](https://blendswap.com/blend/32435) e [Grab3D — Asteroid](https://grab3d.com/models/sci-fi/asteroid/). Para demonstrar edições próprias de imagens na apresentação, acrescente exemplos de antes/depois e a origem específica de cada imagem.
+
+## Técnicas de Computação Gráfica
+
+- Translação, escala, rotação local e hierarquia de planetas/luas/amostras.
+- Vetores, distâncias, quaternions, produto escalar e colisões aproximadas por esferas.
+- Câmera em perspectiva, projeção, rasterização WebGL, antialiasing e profundidade logarítmica.
+- Materiais PBR, texturas UV, normal maps importados, transparência e emissão.
+- Luz pontual central, ambiente, reflexão do céu e sombras dos planetas, luas e naves. A atenuação solar é estilizada (`lightDecay: 0`) para a escala do jogo; não é uma simulação física de luminosidade astronômica.
+- Animações usam tempo decorrido; parâmetros orbitais antigos são convertidos tomando 60 FPS como referência.
+- Picking 3D e ray tracing completo não fazem parte da implementação.
+
+## Desempenho e testes
+
+Os asteroides são desenhados em dois lotes com `InstancedMesh`, com descarte individual fora da câmera. Até 64 rochas a menos de 1.200 unidades usam o modelo original de 10.976 triângulos; as demais usam `asteroid-lod.glb`, com 822 triângulos. As rochas recebem sombras, mas não geram os seis mapas de sombra da luz pontual. A geometria original é preservada.
+
+Para reproduzir a versão simplificada:
+
+```sh
+node trabalho/scripts/build-asteroid-lod.mjs
 ```
 
-### Opção 2: Via Python diretamente
-```bash
-cd /home/jean/GIT/computacaografica/trabalho
-python3 -m http.server 8000
+Para os testes de regressão (Node.js 22 ou superior):
+
+```sh
+npm --prefix trabalho test
 ```
 
-Abra no seu navegador: **[http://localhost:8000](http://localhost:8000)**
-
----
-
-## 📁 Estrutura de Arquivos
-
-```
-trabalho/
-├── index.html                   # Estrutura HTML principal e interface HUD
-├── run.sh                       # Script facilitador de execução
-├── README.md                    # Documentação do projeto
-├── css/
-│   └── style.css                # Estilização sci-fi glassmorphism do HUD
-├── libs/
-│   └── three/                   # Biblioteca Three.js 0.185.1 (100% local e offline)
-└── src/
-    ├── main.js                  # Laço principal de animação e orquestração
-    ├── config.js                # Parâmetros de distâncias, escalas, velocidades e cores
-    ├── audio.js                 # Sintetizador Web Audio API procedural
-    ├── controls/
-    │   └── ShipControls.js      # Dinâmica inercial da nave e câmera em 3ª pessoa (chase)
-    ├── entities/
-    │   ├── Sun.js               # Sol com iluminação pontual e coroa de plasma
-    │   ├── CelestialSystem.js   # 3 planetas (Ignis, Gaea, Cryo) e luas hierárquicas
-    │   ├── AsteroidField.js     # Campos de asteroides procedurais e detecção de colisão
-    │   ├── Collectible.js       # 12 amostras de cristais em órbita com detecção
-    │   ├── Ship.js              # Modelo 3D autoral da nave e escudos de força
-    │   ├── MerchantShip.js      # Nave cargueira/comprador orbital
-    │   └── MarketManager.js     # Contratos, créditos e upgrades
-    ├── environment/
-    │   └── Starfield.js         # Campo estelar e partículas de velocidade warp
-    ├── ui/
-    │   └── HUD.js               # Atualização e lógica em tempo real do HUD
-    └── utils/
-        └── TextureGenerator.js  # Gerador procedural de texturas autorais no Canvas
-```
+Os testes usam a mesma cópia local de Three.js do navegador, sem dependências adicionais. Cobrem contratos, entregas, cancelamento, regeneração, reinício, radar, animações, efeitos, recursos e instanciamento. Não substituem a avaliação visual ou a medição de FPS no navegador.

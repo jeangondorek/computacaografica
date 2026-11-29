@@ -1,5 +1,5 @@
 // Sistema de Amostras Científicas (Cristais de Energia em Órbita)
-// 4 amostras por planeta, com rotação contínua, brilho pulsante e detecção de coleta
+// Amostras por planeta, com rotação contínua, brilho pulsante e detecção de coleta.
 
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
@@ -12,6 +12,7 @@ export class CollectibleManager {
     this.crystals = []; // Lista de todos os cristais
     this.totalCollected = 0;
     this.inventoryCapacity = CONFIG.INVENTORY.initialCapacity;
+    this.capacityPerPlanet = CONFIG.INVENTORY.initialCapacityPerPlanet;
     this.regenerationTimer = null;
 
     this.initCrystals();
@@ -22,7 +23,7 @@ export class CollectibleManager {
       const pConfig = planet.config;
       const count = CONFIG.SAMPLES_PER_PLANET;
 
-      // Distribui 4 cristais em órbitas equidistantes ao redor do planeta
+      // Distribui os cristais aleatoriamente ao redor do planeta.
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
         const orbitRadius = pConfig.radius * (1.25 + Math.random() * 0.5);
@@ -116,7 +117,7 @@ export class CollectibleManager {
       const collectedFromPlanet = this.crystals.filter(item =>
         item.collected && item.planetId === crystal.planetId
       ).length;
-      if (collectedFromPlanet >= CONFIG.INVENTORY.maxPerPlanet) return;
+      if (collectedFromPlanet >= this.capacityPerPlanet) return;
 
       const crystalPos = crystal.getWorldPosition();
       const dist = shipPosition.distanceTo(crystalPos);
@@ -153,6 +154,7 @@ export class CollectibleManager {
     });
     this.totalCollected = 0;
     this.inventoryCapacity = CONFIG.INVENTORY.initialCapacity;
+    this.capacityPerPlanet = CONFIG.INVENTORY.initialCapacityPerPlanet;
     this.regenerationTimer = null;
     this.celestialSystem.planets.forEach(planet => {
       planet.samplesCollected = 0;
@@ -174,27 +176,11 @@ export class CollectibleManager {
     });
   }
 
-  // Atalho de teste: coleta todas as amostras de uma vez.
-  collectAll() {
-    const collectedNow = [];
-    this.inventoryCapacity = CONFIG.INVENTORY.maxCapacity;
-    this.crystals.forEach(crystal => {
-      if (crystal.collected || crystal.exhausted) return;
-      crystal.collected = true;
-      crystal.group.visible = false;
-      collectedNow.push(crystal);
-
-      const planet = this.celestialSystem.planets.find(p => p.config.id === crystal.planetId);
-      if (planet) planet.samplesCollected++;
-    });
-
-    this.totalCollected += collectedNow.length;
-    return collectedNow;
-  }
-
   fillHackStock(perPlanet = 5) {
+    perPlanet = Math.min(CONFIG.INVENTORY.maxPerPlanet, perPlanet);
     const collectedNow = [];
     this.inventoryCapacity = CONFIG.INVENTORY.maxCapacity;
+    this.capacityPerPlanet = CONFIG.INVENTORY.maxPerPlanet;
     this.celestialSystem.planets.forEach(planet => {
       const available = this.crystals.filter(crystal =>
         crystal.planetId === planet.config.id && !crystal.collected && !crystal.exhausted
@@ -213,7 +199,7 @@ export class CollectibleManager {
     return collectedNow;
   }
 
-  // Entrega amostras ao comprador e libera os cristais para novos contratos.
+  // Entrega amostras, libera estoque e esgota os cristais até a regeneração.
   deliverSamples(planetId, quantity) {
     let delivered = 0;
     this.crystals.forEach(crystal => {
@@ -234,7 +220,7 @@ export class CollectibleManager {
 
   regenerateSamples() {
     this.crystals.forEach(crystal => {
-      crystal.collected = false;
+      if (!crystal.exhausted || crystal.collected) return;
       crystal.exhausted = false;
       crystal.angle = Math.random() * Math.PI * 2;
       crystal.orbitRadius = this.celestialSystem.planets.find(p => p.config.id === crystal.planetId)
@@ -246,8 +232,7 @@ export class CollectibleManager {
       );
       crystal.group.visible = true;
     });
-    this.totalCollected = 0;
-    this.celestialSystem.planets.forEach(planet => { planet.samplesCollected = 0; });
+    // As amostras guardadas continuam no estoque e com suas contagens intactas.
     this.regenerationTimer = null;
     return true;
   }
@@ -272,7 +257,7 @@ export class CollectibleManager {
 
   update(delta) {
     const allDepleted = this.crystals.length > 0 && this.crystals.every(c => c.collected || c.exhausted);
-    if (allDepleted) {
+    if (allDepleted && this.crystals.some(c => c.exhausted)) {
       if (this.regenerationTimer === null) this.regenerationTimer = CONFIG.SAMPLE_REGENERATION_SECONDS;
       this.regenerationTimer -= delta;
       if (this.regenerationTimer <= 0) return this.regenerateSamples();
@@ -286,9 +271,9 @@ export class CollectibleManager {
       if (c.collected || c.exhausted) return;
 
       // Animação de rotação do cristal
-      c.mesh.rotation.x += 0.02;
-      c.mesh.rotation.y += 0.025;
-      c.mesh.rotation.z += 0.015;
+      c.mesh.rotation.x += 1.2 * delta;
+      c.mesh.rotation.y += 1.5 * delta;
+      c.mesh.rotation.z += 0.9 * delta;
 
       // Pulsação suave do halo
       const pulse = 14 + Math.sin(time * 3 + c.angle) * 4;

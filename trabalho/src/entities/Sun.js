@@ -28,10 +28,10 @@ export class Sun {
 
     // Luz Pontual Central (ilumina todo o sistema planetário)
     this.light = new THREE.PointLight(
-      CONFIG.SUN.color,
+      CONFIG.SUN.lightColor,
       CONFIG.SUN.lightIntensity,
       CONFIG.SUN.lightDistance,
-      1.25
+      CONFIG.SUN.lightDecay
     );
     this.light.castShadow = true;
     this.light.shadow.mapSize.set(2048, 2048);
@@ -44,7 +44,7 @@ export class Sun {
 
     // O lado não iluminado fica escuro; o ambiente apenas revela contornos
     // mínimos e não substitui a iluminação direcional do Sol.
-    const ambientLight = new THREE.AmbientLight(0x111827, 0.055);
+    const ambientLight = new THREE.AmbientLight(0xb9d2ff, 0.12);
     this.scene.add(ambientLight);
 
     // Coroa solar / Brilho atmosférico (Sprite aditivo)
@@ -54,7 +54,8 @@ export class Sun {
       color: 0xffaa33,
       transparent: true,
       blending: THREE.AdditiveBlending,
-      opacity: 0.85
+      opacity: 0.85,
+      depthWrite: false
     });
 
     this.coronaSprite = new THREE.Sprite(spriteMaterial);
@@ -68,7 +69,7 @@ export class Sun {
   update(delta) {
     // Rotação axial lenta do Sol
     if (this.mesh) {
-      this.mesh.rotation.y += 0.0008;
+      this.mesh.rotation.y += 0.048 * delta;
     }
   }
 }

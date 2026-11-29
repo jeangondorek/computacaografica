@@ -46,21 +46,24 @@ export class CelestialSystem {
 
     if (config.type === 'red' || config.type === 'lava') {
       // 1. Planeta Vermelho: MeshStandardMaterial com crosta vulcânica HD e magma emissivo
-      const redTex = loader.load('./itens/MeinPlanet_composite.png');
+      const redTex = loader.load('./assets/planets/planet_vermelho.png');
       redTex.colorSpace = THREE.SRGBColorSpace;
       redTex.wrapS = THREE.RepeatWrapping;
       redTex.wrapT = THREE.ClampToEdgeWrapping;
       redTex.anisotropy = this.scene.userData.maxAnisotropy || 4;
+      const redEmissive = loader.load('./assets/planets/planet_vermelho_emissive.png');
+      redEmissive.colorSpace = THREE.SRGBColorSpace;
 
       material = new THREE.MeshStandardMaterial({
         map: redTex,
+        emissiveMap: redEmissive,
         emissive: new THREE.Color(0xff3300),
         emissiveIntensity: 0.35,
         roughness: 0.85,
         metalness: 0.15
       });
     } else if (config.type === 'water' || config.type === 'forest') {
-      // A superfície final é carregada do modelo earth-2.glb.
+      // Superfície de Oceanus com mapa UV local.
       const waterTex = loader.load('./assets/planets/planet_agua.png');
       waterTex.colorSpace = THREE.SRGBColorSpace;
       waterTex.wrapS = THREE.RepeatWrapping;
@@ -68,8 +71,8 @@ export class CelestialSystem {
       waterTex.anisotropy = this.scene.userData.maxAnisotropy || 4;
       material = new THREE.MeshStandardMaterial({ map: waterTex, color: 0xffffff, roughness: 0.75 });
     } else {
-      // A superfície final é carregada do modelo planet_with_asteroid_belt.glb.
-      const beltTex = loader.load('./assets/planets/planet_belt.jpg');
+      // Superfície de Kronos com mapa UV local.
+      const beltTex = loader.load('./assets/planets/planet_anel.png');
       beltTex.colorSpace = THREE.SRGBColorSpace;
       beltTex.wrapS = THREE.RepeatWrapping;
       beltTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -122,8 +125,7 @@ export class CelestialSystem {
     let importedModel = null;
 
     if (config.hasDenseAsteroidRing) {
-      // O cinturão deste planeta vem exclusivamente do
-      // planet_with_asteroid_belt.glb convertido do arquivo fornecido.
+      // AsteroidField cria o cinturão a partir de asteroid.glb.
       ringAsteroidGroup = null;
       ringsMesh = null;
     } else if (config.hasRings) {
@@ -143,21 +145,27 @@ export class CelestialSystem {
     // Usa o planeta/cinturão trazido pelo usuário e convertido do .blend.
     if (config.type === 'red') {
       const planetLoader = new GLTFLoader();
-      planetMesh.visible = false;
       planetLoader.load('./itens/planet-textured.glb', (gltf) => {
         const importedPlanet = gltf.scene;
+        planetMesh.visible = false;
+        importedPlanet.rotation.y = planetMesh.rotation.y;
         importedModel = importedPlanet;
         planetGroup.userData.importedModel = importedPlanet;
-        const redTexture = loader.load('./itens/MeinPlanet_composite.png');
+        const redTexture = loader.load('./assets/planets/planet_vermelho.png');
         redTexture.colorSpace = THREE.SRGBColorSpace;
+        redTexture.flipY = false; // Coordenadas UV glTF.
         redTexture.wrapS = THREE.RepeatWrapping;
         redTexture.wrapT = THREE.ClampToEdgeWrapping;
         redTexture.anisotropy = this.scene.userData.maxAnisotropy || 8;
+        const redEmissive = loader.load('./assets/planets/planet_vermelho_emissive.png');
+        redEmissive.colorSpace = THREE.SRGBColorSpace;
+        redEmissive.flipY = false;
 
         importedPlanet.traverse(node => {
           if (!node.isMesh) return;
           node.material = new THREE.MeshStandardMaterial({
             map: redTexture,
+            emissiveMap: redEmissive,
             color: 0xffffff,
             emissive: new THREE.Color(0xff3300),
             emissiveIntensity: 0.18,
@@ -175,120 +183,8 @@ export class CelestialSystem {
       });
     }
 
-    if (config.type === 'ring_asteroids') {
-      const importedLoader = new GLTFLoader();
-      planetMesh.visible = false;
-      importedLoader.load('./itens/planet-belt-textured.glb', (gltf) => {
-        const importedPlanet = gltf.scene;
-        importedModel = importedPlanet;
-        planetGroup.userData.importedModel = importedPlanet;
-        const deepBlueCube = new THREE.CubeTextureLoader().load([
-          './itens/deepblue-gas-giant-cubemap/small_deepblue-gasgiant-0.png',
-          './itens/deepblue-gas-giant-cubemap/small_deepblue-gasgiant-1.png',
-          './itens/deepblue-gas-giant-cubemap/small_deepblue-gasgiant-2.png',
-          './itens/deepblue-gas-giant-cubemap/small_deepblue-gasgiant-3.png',
-          './itens/deepblue-gas-giant-cubemap/small_deepblue-gasgiant-4.png',
-          './itens/deepblue-gas-giant-cubemap/small_deepblue-gasgiant-5.png'
-        ]);
-        deepBlueCube.colorSpace = THREE.SRGBColorSpace;
-
-        importedPlanet.traverse(node => {
-          if (node.name === 'real_star_field.png') node.visible = false;
-          if (node.name === 'Cube' || node.name === 'Cube.001' || node.name === 'emitter') node.visible = false;
-          if (node.isMesh) {
-            node.castShadow = true;
-            node.receiveShadow = true;
-          }
-          if (node.name === 'Sphere') {
-            node.scale.setScalar(config.radius);
-            node.traverse(child => {
-              if (child.isMesh) {
-                if (!child.geometry.attributes.uv) {
-                  const position = child.geometry.attributes.position;
-                  const uv = new Float32Array(position.count * 2);
-                  for (let i = 0; i < position.count; i++) {
-                    const x = position.getX(i);
-                    const y = position.getY(i);
-                    const z = position.getZ(i);
-                    const length = Math.sqrt(x * x + y * y + z * z) || 1;
-                    uv[i * 2] = 0.5 + Math.atan2(z / length, x / length) / (Math.PI * 2);
-                    uv[i * 2 + 1] = 0.5 - Math.asin(y / length) / Math.PI;
-                  }
-                  child.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-                }
-                child.material = new THREE.MeshStandardMaterial({
-                  envMap: deepBlueCube,
-                  envMapIntensity: 1.35,
-                  color: 0x4aa3ff,
-                  roughness: 0.28,
-                  metalness: 0.12
-                });
-              }
-            });
-          }
-        });
-        if (ringAsteroidGroup) ringAsteroidGroup.visible = false;
-        planetGroup.add(importedPlanet);
-      }, undefined, () => {
-        planetMesh.visible = true;
-        console.warn('planet_with_asteroid_belt.glb não carregou; mantendo o fallback do planeta.');
-      });
-    }
-
-    // Planeta Terra importado do arquivo earth 2.blend.
-    if (config.id === 'agua') {
-      const earthLoader = new GLTFLoader();
-      planetMesh.visible = false;
-      if (cloudsMesh) cloudsMesh.visible = false;
-      if (atmosphereMesh) atmosphereMesh.visible = false;
-      earthLoader.load('./itens/earth-59-textured.glb', (gltf) => {
-        const importedEarth = gltf.scene;
-        importedModel = importedEarth;
-        planetGroup.userData.importedModel = importedEarth;
-        const earthTex = loader.load('./assets/planets/planet_agua.png');
-        earthTex.colorSpace = THREE.SRGBColorSpace;
-        earthTex.wrapS = THREE.RepeatWrapping;
-        earthTex.wrapT = THREE.ClampToEdgeWrapping;
-        earthTex.anisotropy = this.scene.userData.maxAnisotropy || 4;
-
-        importedEarth.traverse(node => {
-          if (!node.isMesh) return;
-          node.castShadow = true;
-          node.receiveShadow = true;
-          if (node.name === 'earth') {
-            node.material = new THREE.MeshStandardMaterial({
-              map: earthTex,
-              color: 0xffffff,
-              roughness: 0.72,
-              metalness: 0.05
-            });
-          } else if (node.name === 'clouds') {
-            node.material = new THREE.MeshStandardMaterial({
-              color: 0xffffff,
-              transparent: true,
-              opacity: 0.42,
-              depthWrite: false,
-              roughness: 0.9
-            });
-          } else if (node.name === 'atmo') {
-            node.material = new THREE.MeshBasicMaterial({
-              color: 0x38bdf8,
-              transparent: true,
-              opacity: 0.12,
-              side: THREE.BackSide,
-              blending: THREE.AdditiveBlending
-            });
-          }
-        });
-        importedEarth.scale.setScalar(config.radius / 10);
-        planetGroup.add(importedEarth);
-      }, undefined, () => {
-        planetMesh.visible = true;
-        if (cloudsMesh) cloudsMesh.visible = true;
-        if (atmosphereMesh) atmosphereMesh.visible = true;
-        console.warn('earth-2.glb não carregou; mantendo o planeta de água original.');
-      });
-    }
+    // Oceanus e Kronos usam esferas com mapas UV locais. O anel de Kronos
+    // é montado em AsteroidField com o modelo asteroid.glb disponível.
 
     // Checkpoints foram removidos: não há anel de renascimento nos planetas.
     const checkpointRing = null;
@@ -385,29 +281,30 @@ export class CelestialSystem {
   }
 
   update(delta) {
+    const frames = delta * 60; // Preserva as velocidades históricas de 60 FPS.
     this.planets.forEach(p => {
       // Translação orbital ao redor do Sol
-      p.orbitGroup.rotation.y += p.config.orbitSpeed;
+      p.orbitGroup.rotation.y += p.config.orbitSpeed * frames;
 
       // Rotação axial do planeta
-      p.mesh.rotation.y += p.config.rotationSpeed;
+      p.mesh.rotation.y += p.config.rotationSpeed * frames;
       if (p.planetGroup.userData.importedModel) {
-        p.planetGroup.userData.importedModel.rotation.y += p.config.rotationSpeed;
+        p.planetGroup.userData.importedModel.rotation.y += p.config.rotationSpeed * frames;
       }
 
       // Movimento independente das nuvens (ventos atmosféricos)
       if (p.cloudsMesh) {
-        p.cloudsMesh.rotation.y += p.config.rotationSpeed * 1.35;
+        p.cloudsMesh.rotation.y += p.config.rotationSpeed * 1.35 * frames;
       }
 
       // Rotação do anel perigoso de asteroides (Planeta Mais Difícil)
       if (p.ringAsteroidGroup) {
-        p.ringAsteroidGroup.rotation.y += 0.0014;
+        p.ringAsteroidGroup.rotation.y += 0.0014 * frames;
       }
 
       // Pulsação suave do anel de checkpoint
       if (p.checkpointRing) {
-        p.checkpointRing.rotation.z += 0.005;
+        p.checkpointRing.rotation.z += 0.005 * frames;
         if (p.isCheckpointActive) {
           const pulse = 0.65 + Math.sin(Date.now() * 0.004) * 0.25;
           p.checkpointRingMat.opacity = pulse;
@@ -416,8 +313,8 @@ export class CelestialSystem {
 
       // Translação e rotação das luas em torno do planeta
       p.moons.forEach(m => {
-        m.orbitGroup.rotation.y += m.orbitSpeed;
-        m.mesh.rotation.y += m.rotationSpeed;
+        m.orbitGroup.rotation.y += m.orbitSpeed * frames;
+        m.mesh.rotation.y += m.rotationSpeed * frames;
       });
     });
   }

@@ -1,5 +1,4 @@
-// Modelo 3D Autoral da Nave Espacial do Jogador
-// Construída proceduralmente combinando primitivas geométricas (fuselagem, asas delta, cockpit de vidro, propulsores iônicos e escudo de energia)
+// Nave GLB externa com alternativa procedural e efeitos próprios de propulsão/escudo.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -22,12 +21,11 @@ export class Ship {
 
   initModel() {
     this.proceduralModel = new THREE.Group();
-    const loader = new THREE.TextureLoader();
-    let hullTex = this.textureGenerator.createHullTexture();
-    try {
-      const customHull = loader.load('./assets/spaceship/hull_diffuse.png');
-      if (customHull) hullTex = customHull;
-    } catch (e) {}
+    this.effects = new THREE.Group();
+    this.mesh.add(this.effects);
+    this.effectTime = 0;
+    // O atlas da nave importada permanece no GLB; estas primitivas têm outros UVs.
+    const hullTex = this.textureGenerator.createHullTexture();
 
     const hullMaterial = new THREE.MeshStandardMaterial({
       map: hullTex,
@@ -138,18 +136,19 @@ export class Ship {
       color: 0x00ffff,
       transparent: true,
       blending: THREE.AdditiveBlending,
-      opacity: 0.9
+      opacity: 0.9,
+      depthWrite: false
     });
 
     this.flameRight = new THREE.Sprite(flameMat);
     this.flameRight.scale.set(0.9, 0.9, 1);
     this.flameRight.position.set(0.48, 0.05, -2.4);
-    this.proceduralModel.add(this.flameRight);
+    this.effects.add(this.flameRight);
 
     this.flameLeft = new THREE.Sprite(flameMat.clone());
     this.flameLeft.scale.set(0.9, 0.9, 1);
     this.flameLeft.position.set(-0.48, 0.05, -2.4);
-    this.proceduralModel.add(this.flameLeft);
+    this.effects.add(this.flameLeft);
 
     // 6. Cúpula de Escudo de Força (visível ao sofrer dano por impacto)
     const shieldGeo = new THREE.SphereGeometry(2.7, 24, 24);
@@ -158,10 +157,11 @@ export class Ship {
       transparent: true,
       opacity: 0.0,
       wireframe: true,
-      blending: THREE.AdditiveBlending
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
     });
     this.shieldMesh = new THREE.Mesh(shieldGeo, this.shieldMaterial);
-    this.proceduralModel.add(this.shieldMesh);
+    this.effects.add(this.shieldMesh);
 
     this.mesh.add(this.proceduralModel);
 
@@ -192,6 +192,13 @@ export class Ship {
         });
         // O modelo já está orientado para a frente; não inverter a traseira.
         importedModel.rotation.y = 0;
+        importedModel.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(importedModel);
+        const center = bounds.getCenter(new THREE.Vector3());
+        const size = bounds.getSize(new THREE.Vector3());
+        this.flameRight.position.set(center.x + size.x * 0.34, center.y, bounds.min.z - 0.15);
+        this.flameLeft.position.set(center.x - size.x * 0.34, center.y, bounds.min.z - 0.15);
+        this.shieldMesh.position.copy(center);
         this.proceduralModel.visible = false;
         this.mesh.add(importedModel);
         this.importedModel = importedModel;
@@ -244,6 +251,7 @@ export class Ship {
   }
 
   update(delta, throttleRatio, isBoosting) {
+    this.effectTime += delta;
     // Atualiza temporizador de invulnerabilidade
     if (this.invulnerableTimer > 0) {
       this.invulnerableTimer -= delta;
@@ -260,7 +268,7 @@ export class Ship {
     }
 
     // Animação das chamas dos motores
-    const flicker = 0.85 + Math.random() * 0.3;
+    const flicker = 1 + Math.sin(this.effectTime * 35) * 0.15;
     let flameScale = (0.7 + throttleRatio * 0.9) * flicker;
     let flameColor = 0x00e5ff;
 

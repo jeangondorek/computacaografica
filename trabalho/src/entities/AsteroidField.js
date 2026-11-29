@@ -11,7 +11,8 @@ export class AsteroidField {
     this.textureGenerator = textureGenerator;
     this.asteroids = []; // Lista de objetos para física e colisão
     this.group = new THREE.Group();
-    this.importedAsteroidTemplates = [];
+    this.renderBatches = null;
+    this.celestialSystem = celestialSystem;
 
     this.scene.add(this.group);
     this.loadImportedAsteroids(celestialSystem);
@@ -19,26 +20,109 @@ export class AsteroidField {
 
   loadImportedAsteroids(celestialSystem) {
     const loader = new GLTFLoader();
-    loader.load('./itens/asteroid.glb', gltf => {
-      gltf.scene.traverse(node => {
-        if (!node.isMesh) return;
-        node.castShadow = true;
-        node.receiveShadow = true;
-        if (node.material) {
-          node.material.color.setHex(0xffffff);
-          node.material.roughness = 1;
-          node.material.metalness = 0;
-          if (node.material.map) {
-            node.material.map.colorSpace = THREE.SRGBColorSpace;
-            node.material.map.anisotropy = this.scene.userData.maxAnisotropy || 8;
-          }
-        }
-      });
-      this.importedAsteroidTemplates = [gltf.scene];
+    const firstMesh = group => {
+      let result = null;
+      group.updateMatrixWorld(true);
+      group.traverse(node => { if (node.isMesh && !result) result = node; });
+      return result;
+    };
+    const normalizeGeometry = mesh => {
+      const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+      geometry.computeBoundingBox();
+      const center = geometry.boundingBox.getCenter(new THREE.Vector3());
+      const size = geometry.boundingBox.getSize(new THREE.Vector3());
+      const scale = 1 / Math.max(size.x, size.y, size.z);
+      geometry.translate(-center.x, -center.y, -center.z);
+      geometry.scale(scale, scale, scale);
+      geometry.computeBoundingSphere();
+      return geometry;
+    };
+    const initialize = () => {
+      this.baseRadius = this.highGeometry.boundingSphere.radius;
       this.initBelts(celestialSystem);
+      this.initRendering();
+      this.update(0);
+    };
+    loader.load('./itens/asteroid.glb', gltf => {
+      const source = firstMesh(gltf.scene);
+      this.highGeometry = normalizeGeometry(source);
+      this.sharedMaterial = source.material.clone();
+      this.sharedMaterial.color.setHex(0xffffff);
+      this.sharedMaterial.roughness = 0.82;
+      this.sharedMaterial.metalness = 0.06;
+      this.sharedMaterial.side = THREE.FrontSide;
+      if (this.sharedMaterial.map) {
+        this.sharedMaterial.map.colorSpace = THREE.SRGBColorSpace;
+        this.sharedMaterial.map.anisotropy = this.scene.userData.maxAnisotropy || 4;
+      }
+      loader.load('./itens/asteroid-lod.glb', lod => {
+        this.lowGeometry = normalizeGeometry(firstMesh(lod.scene));
+        initialize();
+      }, undefined, () => {
+        console.warn('LOD indisponível: usando o modelo original com instanciamento.');
+        this.lowGeometry = this.highGeometry;
+        initialize();
+      });
     }, undefined, () => {
-      console.warn('Modelo asteroid.glb não carregou.');
+      // A falha do arquivo não remove os obstáculos nem as colisões do jogo.
+      this.highGeometry = new THREE.IcosahedronGeometry(0.5, 1);
+      this.highGeometry.computeBoundingSphere();
+      this.lowGeometry = this.highGeometry;
+      this.sharedMaterial = new THREE.MeshStandardMaterial({ color: 0x9a8e80, roughness: 0.9 });
+      initialize();
+      console.warn('Asteroide GLB indisponível: usando rochas geométricas.');
     });
+  }
+
+  initRendering() {
+    this.allAsteroids = [
+      ...this.asteroids,
+      ...this.celestialSystem.planets.flatMap(p => p.localAsteroids || [])
+    ];
+    const makeBatch = geometry => {
+      const mesh = new THREE.InstancedMesh(geometry, this.sharedMaterial, this.allAsteroids.length);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.count = 0;
+      // Sombras globais ficam nos planetas, luas e naves. Milhares de rochas
+      // não precisam gerar seis mapas de sombra do Sol a cada quadro.
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false; // Filtragem individual feita abaixo.
+      this.scene.add(mesh);
+      return mesh;
+    };
+    this.renderBatches = { near: makeBatch(this.highGeometry), far: makeBatch(this.lowGeometry) };
+    this.frustum = new THREE.Frustum();
+    this.viewProjection = new THREE.Matrix4();
+    this.testSphere = new THREE.Sphere();
+    this.worldPosition = new THREE.Vector3();
+  }
+
+  updateInstances(shipPosition, camera) {
+    if (!this.renderBatches) return;
+    if (camera) {
+      camera.updateMatrixWorld(true);
+      this.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      this.frustum.setFromProjectionMatrix(this.viewProjection);
+    }
+    const { near, far } = this.renderBatches;
+    near.count = far.count = 0;
+    for (const asteroid of this.allAsteroids) {
+      asteroid.mesh.updateWorldMatrix(true, false);
+      this.worldPosition.setFromMatrixPosition(asteroid.mesh.matrixWorld);
+      this.testSphere.set(this.worldPosition, asteroid.radius);
+      if (camera && !this.frustum.intersectsSphere(this.testSphere)) continue;
+      const detailed = shipPosition && near.count < 64 &&
+        this.worldPosition.distanceToSquared(shipPosition) < 1200 * 1200;
+      const batch = detailed ? near : far;
+      batch.setMatrixAt(batch.count, asteroid.mesh.matrixWorld);
+      batch.setColorAt(batch.count, asteroid.mesh.userData.tint);
+      batch.count++;
+    }
+    for (const batch of [near, far]) {
+      batch.instanceMatrix.needsUpdate = true;
+      if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
+    }
   }
 
   initBelts(celestialSystem) {
@@ -69,7 +153,7 @@ export class AsteroidField {
         // Registro para colisão
         this.asteroids.push({
           position: mesh.position,
-          radius: size * 0.5,
+          radius: size * this.baseRadius,
           mesh,
           rotSpeedX: (Math.random() - 0.5) * 0.008,
           rotSpeedY: (Math.random() - 0.5) * 0.008,
@@ -79,7 +163,7 @@ export class AsteroidField {
       }
     });
 
-    // Cinturão do planeta Kronos: também usa somente os dois modelos GLB.
+    // Cinturão de Kronos: o mesmo asteroide GLB e sua versão simplificada.
     celestialSystem.planets.forEach(planet => {
       if (!planet.config.hasDenseAsteroidRing) return;
 
@@ -103,7 +187,7 @@ export class AsteroidField {
         ringGroup.add(mesh);
         planet.localAsteroids.push({
           mesh,
-          radius: size * 0.5,
+          radius: size * this.baseRadius,
           dist,
           theta,
           speed: 0.001 + Math.random() * 0.001
@@ -146,7 +230,7 @@ export class AsteroidField {
 
       this.asteroids.push({
         position: mesh.position,
-        radius: size * 0.5,
+        radius: size * this.baseRadius,
         mesh,
         velocity: direction.multiplyScalar(speed),
         rotSpeedX: (Math.random() - 0.5) * 0.014,
@@ -159,32 +243,11 @@ export class AsteroidField {
   }
 
   createAsteroidInstance(index, targetDiameter) {
-    const model = this.importedAsteroidTemplates[index % this.importedAsteroidTemplates.length].clone(true);
-    const asteroidColors = [0x8faaa6, 0xa68f78, 0x64758a, 0x91849b];
-    const tint = asteroidColors[index % asteroidColors.length];
-
-    model.traverse(node => {
-      if (!node.isMesh) return;
-      if (node.material) {
-        node.material = node.material.clone();
-        node.material.color.setHex(tint);
-        node.material.roughness = 0.82;
-        node.material.metalness = 0.06;
-      }
-    });
-
-    model.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(model);
-    const size = bounds.getSize(new THREE.Vector3());
-    const maxDimension = Math.max(size.x, size.y, size.z);
-    if (maxDimension > 0) model.scale.multiplyScalar(targetDiameter / maxDimension);
-
-    const centeredBounds = new THREE.Box3().setFromObject(model);
-    const center = centeredBounds.getCenter(new THREE.Vector3());
-    model.position.sub(center);
-
-    const instance = new THREE.Group();
-    instance.add(model);
+    // Nó leve para as transformações/colisões; a geometria é desenhada em lotes.
+    const instance = new THREE.Object3D();
+    instance.scale.setScalar(targetDiameter);
+    const colors = [0x8faaa6, 0xa68f78, 0x64758a, 0x91849b];
+    instance.userData.tint = new THREE.Color(colors[index % colors.length]);
     return instance;
   }
 
@@ -260,9 +323,9 @@ export class AsteroidField {
     // Rotação axial lenta e contínua dos asteroides
     for (let i = 0; i < this.asteroids.length; i++) {
       const ast = this.asteroids[i];
-      ast.mesh.rotation.x += ast.rotSpeedX;
-      ast.mesh.rotation.y += ast.rotSpeedY;
-      ast.mesh.rotation.z += ast.rotSpeedZ;
+      ast.mesh.rotation.x += ast.rotSpeedX * delta * 60;
+      ast.mesh.rotation.y += ast.rotSpeedY * delta * 60;
+      ast.mesh.rotation.z += ast.rotSpeedZ * delta * 60;
 
       if (ast.roaming && ast.velocity) {
         ast.mesh.position.addScaledVector(ast.velocity, delta);

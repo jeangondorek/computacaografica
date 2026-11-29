@@ -58,6 +58,7 @@
         </div>
         <div id="target-name" class="target-info">Rastreando Amostras...</div>
         <div id="target-distance" class="target-dist">Calculando vetor...</div>
+        <div id="target-elevation" class="target-dist"></div>
       </div>
 
       <!-- 3. Estoque de Amostras Científicas por Planeta -->
@@ -130,30 +131,19 @@
     </div>
   </div>
 
-  <!-- Modal: Vitória Científica -->
-  <div id="victory-screen" class="modal-overlay">
-    <div class="modal-box">
-      <div class="modal-title title-victory">MISSÃO CONCLUÍDA!</div>
-      <p class="modal-desc">
-        Parabéns, Comandante! Você navegou por todo o sistema solar, sobreviveu aos campos de asteroides e coletou todas as 12 amostras científicas dos planetas Ignis, Gaea e Cryo!
-      </p>
-      <button onclick="location.reload()" class="btn-primary">EXPLORAR NOVAMENTE</button>
-    </div>
-  </div>
-
   <div id="market-screen" class="modal-overlay">
     <div class="modal-box market-box">
       <div class="modal-title title-info">NAVE CARGUEIRA — MERCADO</div>
       <div id="market-credits" class="market-credits">0 créditos</div>
-      <div id="market-stats" class="market-stats">Vida: 30/30 · Velocidade: 80 · Turbo: 200 · Motor: 0/8 · Tanque: 40 · Estoque: 0/1 · Casco: 0/9</div>
-      <p class="modal-desc">Aceite contratos, venda as amostras coletadas e melhore sua nave.</p>
+      <div id="market-stats" class="market-stats">Vida: 30/30 · Velocidade: 80 · Turbo: 200 · Motor: 0/8 · Tanque: 40 · Estoque: 0/3 · Casco: 0/9</div>
+      <p class="modal-desc">Faça entregas parceladas e receba ao concluir. Há sempre um contrato de 1 unidade enquanto houver amostras disponíveis.</p>
       <div id="market-active" class="market-active">Nenhum contrato ativo.</div>
       <div id="market-offers" class="market-offers"></div>
       <div class="market-upgrades">
         <button id="upgrade-fuel" class="btn-primary">Tanque maior — 250</button>
         <button id="upgrade-engine" class="btn-primary">Motor: +9 normal / +100 turbo — 350</button>
         <button id="upgrade-hull" class="btn-primary">Casco +20 vida — 300</button>
-        <button id="upgrade-inventory" class="btn-primary">Estoque +1 — 250</button>
+        <button id="upgrade-inventory" class="btn-primary">Estoque +1 por planeta — 250</button>
         <button id="repair-ship" class="btn-primary">Conserto +10 vida — 100</button>
       </div>
       <button id="close-market-btn" class="btn-primary">Voltar ao voo</button>

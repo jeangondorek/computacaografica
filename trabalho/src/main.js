@@ -16,7 +16,7 @@ import { HUD } from './ui/HUD.js';
 import { MerchantShip } from './entities/MerchantShip.js';
 import { MarketManager } from './entities/MarketManager.js';
 
-class Game {
+export class Game {
   constructor() {
     this.container = document.getElementById('canvas-container');
     this.clock = new THREE.Clock();
@@ -52,6 +52,7 @@ class Game {
   initSceneAndCamera() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x020308);
+    this.scene.userData.maxAnisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 
     this.camera = new THREE.PerspectiveCamera(
       CONFIG.WORLD.FOV,
@@ -81,7 +82,7 @@ class Game {
     // 6. Cinturões de Asteroides com Colisão
     this.asteroidField = new AsteroidField(this.scene, this.textureGenerator, this.celestialSystem);
 
-    // 7. Amostras Científicas de Cristais (4 por planeta)
+    // 7. Amostras científicas configuradas por planeta.
     this.collectibleManager = new CollectibleManager(
       this.scene,
       this.textureGenerator,
@@ -134,6 +135,7 @@ class Game {
 
     if (controlsBtn && controlsModal) {
       controlsBtn.addEventListener('click', () => {
+        this.controls.clearKeys();
         controlsModal.classList.add('visible');
       });
     }
@@ -146,10 +148,11 @@ class Game {
 
     // Tecla 'H' para abrir/fechar ajuda
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyH' && controlsModal) {
+      if (e.code === 'KeyH' && controlsModal && !e.repeat) {
+        this.controls.clearKeys();
         controlsModal.classList.toggle('visible');
       }
-      if (e.code === 'KeyO') {
+      if (e.code === 'KeyO' && !e.repeat) {
         this.toggleOrbitSync();
       }
       if (e.code === 'Digit9' || e.code === 'Numpad9') {
@@ -212,6 +215,11 @@ class Game {
   }
 
   toggleMarket() {
+    if (this.marketOpen) {
+      this.closeMarket();
+      return;
+    }
+    if (this.ship.isDead) return;
     const distance = this.ship.mesh.position.distanceTo(this.merchantShip.getWorldPosition());
     if (distance > 1400) {
       this.hud.showCheckpointNotification('Aproxime-se da nave cargueira para negociar [M].');
@@ -219,6 +227,7 @@ class Game {
     }
 
     this.marketOpen = !this.marketOpen;
+    this.controls.clearKeys();
     const marketScreen = document.getElementById('market-screen');
     if (!marketScreen) return;
     marketScreen.classList.toggle('visible', this.marketOpen);
@@ -230,6 +239,7 @@ class Game {
 
   closeMarket() {
     this.marketOpen = false;
+    this.controls.clearKeys();
     const marketScreen = document.getElementById('market-screen');
     if (marketScreen) marketScreen.classList.remove('visible');
   }
@@ -253,13 +263,18 @@ class Game {
         `Estoque: ${this.collectibleManager.totalCollected}/${this.collectibleManager.inventoryCapacity} · ` +
         `Casco: ${this.ship.hullLevel}/${CONFIG.SHIP.maxHullLevels}`;
     }
+    const inventoryUpgrade = document.getElementById('upgrade-inventory');
+    if (inventoryUpgrade) {
+      inventoryUpgrade.disabled =
+        this.collectibleManager.capacityPerPlanet >= CONFIG.INVENTORY.maxPerPlanet;
+    }
     offers.innerHTML = manager.offers.map((offer, index) => `
       <div class="market-offer">
         <strong>Pacote ${index + 1}: ${offer.planetName}</strong>
         <span>Coletar ${offer.quantity} amostra(s) · ${offer.reward} créditos</span>
-        <button class="btn-primary market-action" data-offer="${index}">Aceitar</button>
+        <button class="btn-primary market-action" data-offer="${index}" ${manager.activeContract ? 'disabled' : ''}>Aceitar</button>
       </div>
-    `).join('');
+    `).join('') || '<p>Sem amostras disponíveis para novos contratos. Aguarde a regeneração.</p>';
     offers.querySelectorAll('[data-offer]').forEach(button => {
       button.addEventListener('click', () => {
         if (manager.acceptOffer(Number(button.dataset.offer))) this.renderMarket();
@@ -268,13 +283,19 @@ class Game {
 
     if (manager.activeContract) {
       const contract = manager.activeContract;
-      active.innerHTML = `Contrato ativo: ${contract.collected}/${contract.quantity} amostras em ${contract.planetName}` +
-        (contract.collected >= contract.quantity
-          ? ' <button class="btn-primary market-action" id="claim-contract">Vender pacote</button>'
-          : '');
+      active.innerHTML = `<strong>${contract.planetName}</strong><br>` +
+        `Entregues: ${contract.delivered}/${contract.quantity} · No estoque para entregar: ${contract.collected}<br>` +
+        `Recompensa ao concluir: ${contract.reward} créditos. Entregas parceladas liberam espaço no estoque.<br>` +
+        `<button class="btn-primary market-action" id="claim-contract" ${contract.collected === 0 ? 'disabled' : ''}>Entregar ${contract.collected} amostra(s)</button> ` +
+        '<button class="btn-primary market-action" id="cancel-contract">Cancelar contrato</button>' +
+        '<p class="contract-note">Ao cancelar, as amostras já entregues não são devolvidas e não há pagamento. As do estoque são mantidas.</p>';
       const claim = document.getElementById('claim-contract');
       if (claim) claim.addEventListener('click', () => {
         manager.claimContract();
+        this.renderMarket();
+      });
+      active.querySelector('#cancel-contract').addEventListener('click', () => {
+        manager.cancelContract();
         this.renderMarket();
       });
     } else {
@@ -287,9 +308,11 @@ class Game {
     collected.forEach(sample => this.marketManager.registerSample(sample));
     this.marketManager.syncContractProgress();
     this.hud.showCheckpointNotification('Hack: estoque preenchido com 5 amostras de cada planeta.');
+    if (this.marketOpen) this.renderMarket();
   }
 
   resetRun() {
+    this.syncedPlanet = null;
     this.collectibleManager.resetInventory();
     this.marketManager.resetRun();
     this.controls.resetUpgrades();
@@ -301,14 +324,18 @@ class Game {
     if (this.runWasReset) return;
     this.runWasReset = true;
     this.resetRun();
+    this.closeMarket();
+    this.audio.updateEngine(0, false);
     this.audio.playShipExplosion();
     this.hud.showDeathScreen(true);
   }
 
   // Alterna a Sincronização Orbital com o Planeta mais próximo
   toggleOrbitSync() {
+    if (this.ship.isDead || this.marketOpen) return;
     if (this.syncedPlanet) {
       this.syncedPlanet = null;
+      this.controls.orbitLocked = false;
       this.hud.showCheckpointNotification('Voo Livre: Órbita Desconectada');
       const syncBtn = document.getElementById('sync-orbit-btn');
       if (syncBtn) syncBtn.style.background = 'rgba(14, 165, 233, 0.25)';
@@ -332,6 +359,8 @@ class Game {
 
     if (closestPlanet) {
       this.syncedPlanet = closestPlanet;
+      this.controls.orbitLocked = true;
+      this.controls.resetMotion();
       this.lastPlanetWorldPos.copy(closestPlanet.getWorldPosition());
       this.audio.playCheckpointActivated();
       this.hud.showCheckpointNotification(`🛰️ ÓRBITA SINCRONIZADA com ${closestPlanet.config.name}!`);
@@ -346,16 +375,23 @@ class Game {
     requestAnimationFrame(this.animate);
 
     const delta = Math.min(this.clock.getDelta(), 0.1);
+    const helpOpen = document.getElementById('controls-modal')?.classList.contains('visible');
+    if (this.marketOpen || helpOpen || this.ship.isDead || document.hidden) {
+      this.controls.clearKeys();
+      this.audio.updateEngine(0, false);
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+    if (this.syncedPlanet && (this.controls.keys.forward || this.controls.keys.boost || this.controls.keys.reverse)) {
+      this.toggleOrbitSync();
+    }
 
     // 1. Atualização dos Controles e Dinâmica da Nave
-    const flightInfo = this.controls.update(delta);
+    const flightInfo = this.controls.update(delta, { updateCamera: false });
 
     if (flightInfo) {
       // Modulação sonora dos propulsores da nave
       this.audio.updateEngine(flightInfo.throttleRatio, flightInfo.isBoosting);
-
-      // Partículas de velocidade relativa
-      this.starfield.update(this.ship.mesh.position, flightInfo.velocity, flightInfo.isBoosting);
     }
 
     // 2. Atualização dos Corpos Celestes (Translação e Rotação)
@@ -365,24 +401,15 @@ class Game {
     this.merchantShip.update(delta);
     const regeneratedSamples = this.collectibleManager.update(delta);
     if (regeneratedSamples) {
-      this.hud.showCheckpointNotification('As 30 amostras foram regeneradas em novas posições.');
+      this.hud.showCheckpointNotification('Amostras esgotadas regeneradas. Seu estoque foi preservado.');
     }
 
     // 2.5 Sincronização Orbital: Move a nave junto com o planeta sincronizado
     if (this.syncedPlanet) {
-      // Desconecta se o jogador usar propulsão manual
-      if (this.controls.keys.forward || this.controls.keys.boost || this.controls.keys.reverse) {
-        this.syncedPlanet = null;
-        this.hud.showCheckpointNotification('Voo Livre: Órbita Desconectada');
-        const syncBtn = document.getElementById('sync-orbit-btn');
-        if (syncBtn) syncBtn.style.background = 'rgba(14, 165, 233, 0.25)';
-      } else {
-        // Calcula o delta de posição do planeta entre frames e aplica à nave
-        const newPlanetPos = this.syncedPlanet.getWorldPosition();
-        const deltaPos = newPlanetPos.clone().sub(this.lastPlanetWorldPos);
-        this.ship.mesh.position.add(deltaPos);
-        this.lastPlanetWorldPos.copy(newPlanetPos);
-      }
+      const newPlanetPos = this.syncedPlanet.getWorldPosition();
+      const deltaPos = newPlanetPos.clone().sub(this.lastPlanetWorldPos);
+      this.ship.mesh.position.add(deltaPos);
+      this.lastPlanetWorldPos.copy(newPlanetPos);
     }
 
     // 3. Verificação de Colisão Física (Planetas, Luas, Sol e Asteroides)
@@ -501,12 +528,16 @@ class Game {
 
     // 5. Atualização da Interface HUD
     if (flightInfo) {
+      this.controls.updateCamera(delta, flightInfo.isBoosting);
+      this.asteroidField.updateInstances(this.ship.mesh.position, this.camera);
+      this.starfield.update(this.ship.mesh.position, flightInfo.velocity, flightInfo.isBoosting, delta);
       this.hud.update(
         this.ship,
         flightInfo,
         this.celestialSystem,
         this.collectibleManager,
-        this.camera
+        this.camera,
+        this.merchantShip
       );
     }
 

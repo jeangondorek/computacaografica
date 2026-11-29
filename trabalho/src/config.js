@@ -19,6 +19,8 @@ export const CONFIG = {
     color: 0xffaa00,
     emissive: 0xff7700,
     lightIntensity: 3.5,
+    lightColor: 0xfff1d6,
+    lightDecay: 0, // Luz estilizada: distâncias do jogo não representam metros físicos.
     lightDistance: 120000,
     coronaRadius: 3600
   },
@@ -178,7 +180,8 @@ export const CONFIG = {
   TOTAL_SAMPLES: 30,
   SAMPLE_REGENERATION_SECONDS: 300,
   INVENTORY: {
-    initialCapacity: 1,
+    initialCapacity: 3,
+    initialCapacityPerPlanet: 1,
     maxCapacity: 15,
     maxPerPlanet: 5,
     capacityUpgradeSize: 1,

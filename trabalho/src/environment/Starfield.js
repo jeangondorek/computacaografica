@@ -18,6 +18,8 @@ export class Starfield {
     loader.load('./assets/background/space_bg.jpg', (texture) => {
       texture.mapping = THREE.EquirectangularReflectionMapping;
       texture.colorSpace = THREE.SRGBColorSpace;
+      this.scene.environment = texture;
+      this.scene.environmentIntensity = 0.25;
 
       const skyGeo = new THREE.SphereGeometry(85000, 48, 48);
       const skyMat = new THREE.MeshBasicMaterial({
@@ -105,7 +107,7 @@ export class Starfield {
   }
 
   // Atualiza as partículas de poeira para seguir a nave e criar efeito de fluxo contínuo
-  update(shipPosition, shipVelocity, isBoosting) {
+  update(shipPosition, shipVelocity, isBoosting, delta) {
     if (this.skyMesh) {
       this.skyMesh.position.copy(shipPosition);
     }
@@ -121,9 +123,9 @@ export class Starfield {
     this.dustMaterial.size = isBoosting ? 3.2 : 1.8;
 
     // Movimento relativo das partículas oposto à velocidade
-    const dx = -shipVelocity.x * 0.05;
-    const dy = -shipVelocity.y * 0.05;
-    const dz = -shipVelocity.z * 0.05;
+    const dx = -shipVelocity.x * delta * 3;
+    const dy = -shipVelocity.y * delta * 3;
+    const dz = -shipVelocity.z * delta * 3;
 
     for (let i = 0; i < this.dustCount; i++) {
       const idx = i * 3;

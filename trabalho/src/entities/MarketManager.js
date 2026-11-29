@@ -10,10 +10,21 @@ export class MarketManager {
   }
 
   generateOffers() {
-    const planets = this.game.celestialSystem.planets;
+    const inventory = this.game.collectibleManager;
+    const planets = this.game.celestialSystem.planets.filter(planet =>
+      inventory.crystals.some(c => c.planetId === planet.config.id && !c.exhausted)
+    );
+    if (planets.length === 0) {
+      this.offers = [];
+      return;
+    }
+    const singleUnitIndex = Math.floor(Math.random() * 3);
     this.offers = Array.from({ length: 3 }, (_, index) => {
       const planet = planets[Math.floor(Math.random() * planets.length)];
-      const quantity = 1 + Math.floor(Math.random() * (index + 1));
+      const available = inventory.crystals.filter(c =>
+        c.planetId === planet.config.id && !c.exhausted
+      ).length;
+      const quantity = index === singleUnitIndex ? 1 : 1 + Math.floor(Math.random() * Math.min(3, available));
       const difficulty = planet.config.id === 'anel' ? 2 : planet.config.id === 'agua' ? 1 : 0;
       return {
         id: `${Date.now()}_${index}`,
@@ -29,7 +40,7 @@ export class MarketManager {
     if (this.activeContract) return false;
     const offer = this.offers[index];
     if (!offer) return false;
-    this.activeContract = { ...offer, collected: 0 };
+    this.activeContract = { ...offer, delivered: 0, collected: 0 };
     // Também considera amostras já coletadas pelo hack de teste.
     this.syncContractProgress();
     return true;
@@ -41,25 +52,36 @@ export class MarketManager {
     const collected = this.game.collectibleManager.crystals.filter(crystal =>
       crystal.collected && crystal.planetId === contract.planetId
     ).length;
-    contract.collected = Math.min(contract.quantity, collected);
+    contract.collected = Math.min(contract.quantity - contract.delivered, collected);
   }
 
   registerSample(sample) {
-    const contract = this.activeContract;
-    if (!contract || contract.planetId !== sample.planetId || contract.collected >= contract.quantity) return;
-    contract.collected++;
+    this.syncContractProgress();
   }
 
   claimContract() {
     const contract = this.activeContract;
-    if (!contract || contract.collected < contract.quantity) return false;
+    if (!contract) return false;
+    this.syncContractProgress();
+    if (contract.collected === 0) return false;
     const delivered = this.game.collectibleManager.deliverSamples(
       contract.planetId,
-      contract.quantity
+      contract.collected
     );
-    if (delivered < contract.quantity) return false;
+    if (delivered === 0) return false;
+    contract.delivered += delivered;
+    this.syncContractProgress();
+    if (contract.delivered < contract.quantity) return true;
     this.credits += contract.reward;
     this.saveCredits();
+    this.activeContract = null;
+    this.generateOffers();
+    return true;
+  }
+
+  cancelContract() {
+    if (!this.activeContract) return false;
+    // As entregas já realizadas permanecem esgotadas; o estoque não é alterado.
     this.activeContract = null;
     this.generateOffers();
     return true;
@@ -98,12 +120,18 @@ export class MarketManager {
       return true;
     }
     if (type === 'inventory' && this.credits >= CONFIG.INVENTORY.capacityUpgradeCost) {
-      if (this.game.collectibleManager.inventoryCapacity >= CONFIG.INVENTORY.maxCapacity) return false;
+      const inventory = this.game.collectibleManager;
+      if (inventory.capacityPerPlanet >= CONFIG.INVENTORY.maxPerPlanet) return false;
       this.credits -= CONFIG.INVENTORY.capacityUpgradeCost;
       this.saveCredits();
-      this.game.collectibleManager.inventoryCapacity = Math.min(
+      inventory.capacityPerPlanet = Math.min(
+        CONFIG.INVENTORY.maxPerPlanet,
+        inventory.capacityPerPlanet + CONFIG.INVENTORY.capacityUpgradeSize
+      );
+      inventory.inventoryCapacity = Math.min(
         CONFIG.INVENTORY.maxCapacity,
-        this.game.collectibleManager.inventoryCapacity + CONFIG.INVENTORY.capacityUpgradeSize
+        inventory.inventoryCapacity +
+          CONFIG.INVENTORY.capacityUpgradeSize * this.game.celestialSystem.planets.length
       );
       return true;
     }
@@ -117,6 +145,8 @@ export class MarketManager {
   }
 
   resetRun() {
+    this.credits = 0;
+    this.saveCredits();
     this.activeContract = null;
     this.generateOffers();
   }
