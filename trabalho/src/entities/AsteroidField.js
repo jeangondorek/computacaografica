@@ -178,8 +178,8 @@ export class AsteroidField {
         const dist = planet.config.ringInnerRadius +
           Math.random() * (planet.config.ringOuterRadius - planet.config.ringInnerRadius);
         const theta = Math.random() * Math.PI * 2;
-        const yOffset = (Math.random() - 0.5) * 45;
-        const size = 8 + Math.random() * 22;
+        const yOffset = (Math.random() - 0.5) * 90;
+        const size = 16 + Math.random() * 44;
         const mesh = this.createAsteroidInstance(i, size);
 
         mesh.position.set(Math.cos(theta) * dist, yOffset, Math.sin(theta) * dist);
@@ -213,7 +213,7 @@ export class AsteroidField {
         x = (Math.random() - 0.5) * roaming.mapRadius * 2;
         y = (Math.random() - 0.5) * roaming.mapRadius * 0.55;
         z = (Math.random() - 0.5) * roaming.mapRadius * 2;
-      } while (Math.sqrt(x * x + z * z) < 3000);
+      } while (Math.sqrt(x * x + z * z) < CONFIG.SUN.radius + roaming.maxSize);
 
       const size = roaming.minSize + Math.random() * (roaming.maxSize - roaming.minSize);
       const mesh = this.createAsteroidInstance(i, size);

@@ -60,7 +60,7 @@ export class Game {
       CONFIG.WORLD.NEAR,
       CONFIG.WORLD.FAR
     );
-    this.camera.position.set(0, 35, 2520);
+    this.camera.position.set(CONFIG.START_POSITION.x, CONFIG.START_POSITION.y + 2.2, CONFIG.START_POSITION.z - 7.2);
   }
 
   initModules() {

@@ -6,34 +6,34 @@ export const CONFIG = {
   WORLD: {
     FOV: 65,
     NEAR: 0.5,
-    FAR: 250000,
+    FAR: 1500000,
     CAMERA_LERP: 0.08
   },
 
   // Sol Central
   SUN: {
     name: 'Sol Prime',
-    radius: 2600, // Sol majestoso e imenso
+    radius: 10000, // Sol majestoso e imenso
     color: 0xffaa00,
     emissive: 0xff7700,
     lightIntensity: 3.5,
     lightColor: 0xfff1d6,
     lightDecay: 0, // Luz estilizada: distâncias do jogo não representam metros físicos.
-    lightDistance: 120000,
-    coronaRadius: 3600
+    lightDistance: 480000,
+    coronaRadius: 14000
   },
 
   // Planetas Temáticos com Tamanhos Imensos e Órbitas Lentas e Estáveis:
-  // 1. Planeta Vermelho (Ignis) - tamanho Lua gigante (raio 420)
-  // 2. Planeta de Água (Oceanus) - tamanho médio (raio 850)
-  // 3. Planeta dos Asteroides (Kronos) - super gigante colossal (raio 1600)
+  // 1. Planeta Vermelho (Ignis) - tamanho Lua gigante (raio 5000)
+  // 2. Planeta de Água (Oceanus) - tamanho médio (raio 6500)
+  // 3. Planeta dos Asteroides (Kronos) - super gigante colossal (raio 8000)
   PLANETS: [
     {
       id: 'vermelho',
       name: 'Planeta Vermelho (Ignis)',
       type: 'red',
-      radius: 420, // Planeta grande
-      distance: 7500,
+      radius: 5000, // Planeta grande
+      distance: 28000,
       orbitSpeed: 0.000045, // Órbita lenta e suave
       rotationSpeed: 0.0012,
       orbitAngle: 0.5,
@@ -45,8 +45,8 @@ export const CONFIG = {
       moons: [
         {
           name: 'Piro',
-          radius: 75,
-          distance: 750,
+          radius: 1000,
+          distance: 11000,
           orbitSpeed: 0.0004,
           rotationSpeed: 0.001,
           color: 0x773322
@@ -57,8 +57,8 @@ export const CONFIG = {
       id: 'agua',
       name: 'Planeta de Água (Oceanus)',
       type: 'water',
-      radius: 850, // Planeta mediano-grande
-      distance: 18000,
+      radius: 6500, // Planeta mediano-grande
+      distance: 70000,
       orbitSpeed: 0.000022, // Órbita lenta
       rotationSpeed: 0.0009,
       orbitAngle: 2.2,
@@ -71,8 +71,8 @@ export const CONFIG = {
       moons: [
         {
           name: 'Tritão',
-          radius: 130,
-          distance: 1550,
+          radius: 1500,
+          distance: 15000,
           orbitSpeed: 0.0003,
           rotationSpeed: 0.0008,
           color: 0xaaccdd
@@ -83,8 +83,8 @@ export const CONFIG = {
       id: 'anel',
       name: 'Planeta dos Asteroides (Kronos)',
       type: 'ring_asteroids',
-      radius: 1600, // Super-Planeta Colossal - O Mais Difícil!
-      distance: 34000,
+      radius: 8000, // Super-Planeta Colossal - O Mais Difícil!
+      distance: 140000,
       orbitSpeed: 0.000012, // Órbita majestosa e muito lenta
       rotationSpeed: 0.0006,
       orbitAngle: 4.3,
@@ -94,22 +94,22 @@ export const CONFIG = {
       crystalColor: 0xffaa00,
       crystalEmissive: 0xcc6600,
       hasDenseAsteroidRing: true,
-      ringInnerRadius: 2100,
-      ringOuterRadius: 3600,
+      ringInnerRadius: 12500,
+      ringOuterRadius: 18500,
       ringAsteroidCount: 520,
       moons: [
         {
           name: 'Titanis',
-          radius: 160,
-          distance: 4500,
+          radius: 2000,
+          distance: 23500,
           orbitSpeed: 0.00025,
           rotationSpeed: 0.0006,
           color: 0x998877
         },
         {
           name: 'Fobos-X',
-          radius: 95,
-          distance: 6200,
+          radius: 1200,
+          distance: 28500,
           orbitSpeed: 0.00015,
           rotationSpeed: 0.0008,
           color: 0x776655
@@ -122,28 +122,28 @@ export const CONFIG = {
   ASTEROID_BELTS: [
     {
       name: 'Cinturão de Brasas',
-      innerRadius: 11500,
-      outerRadius: 14500,
+      innerRadius: 41000,
+      outerRadius: 50000,
       count: 850,
-      heightSpread: 950,
-      minSize: 20,
-      maxSize: 72
+      heightSpread: 1900,
+      minSize: 40,
+      maxSize: 144
     },
     {
       name: 'Cinturão Glacial Exterior',
-      innerRadius: 23500,
-      outerRadius: 28500,
+      innerRadius: 94000,
+      outerRadius: 104000,
       count: 1150,
-      heightSpread: 1250,
-      minSize: 28,
-      maxSize: 100
+      heightSpread: 2500,
+      minSize: 56,
+      maxSize: 200
     }
   ],
   ROAMING_ASTEROIDS: {
     count: 450,
-    minSize: 14,
-    maxSize: 52,
-    mapRadius: 42000,
+    minSize: 28,
+    maxSize: 104,
+    mapRadius: 180000,
     minSpeed: 35,
     maxSpeed: 95
   },
@@ -186,5 +186,5 @@ export const CONFIG = {
   },
 
   // Pontos de Spawn / Início (seguro, fora do Sol)
-  START_POSITION: { x: 0, y: 50, z: 6200 }
+  START_POSITION: { x: 0, y: 50, z: 15000 }
 };

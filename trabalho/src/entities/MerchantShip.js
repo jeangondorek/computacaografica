@@ -6,7 +6,7 @@ export class MerchantShip {
     this.scene = scene;
     this.group = new THREE.Group();
     // Base inicial próxima o suficiente para ser encontrada sem pouso.
-    this.group.position.set(0, 500, 5200);
+    this.group.position.set(0, 500, 14000);
     this.group.rotation.y = Math.PI;
     this.createModel();
     scene.add(this.group);

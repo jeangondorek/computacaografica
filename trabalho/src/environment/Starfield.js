@@ -21,7 +21,7 @@ export class Starfield {
       this.scene.environment = texture;
       this.scene.environmentIntensity = 0.25;
 
-      const skyGeo = new THREE.SphereGeometry(85000, 48, 48);
+      const skyGeo = new THREE.SphereGeometry(850000, 48, 48);
       const skyMat = new THREE.MeshBasicMaterial({
         map: texture,
         side: THREE.BackSide,
@@ -50,7 +50,7 @@ export class Starfield {
 
     for (let i = 0; i < starCount; i++) {
       // Distribuição uniforme sobre uma esfera gigantesca
-      const radius = 65000 + Math.random() * 25000;
+      const radius = 650000 + Math.random() * 250000;
       const theta = 2 * Math.PI * Math.random();
       const phi = Math.acos(2 * Math.random() - 1);
 
