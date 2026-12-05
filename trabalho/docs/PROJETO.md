@@ -24,7 +24,7 @@ As instruções para iniciar o servidor estão no [README](../README.md). O proj
 | `src/entities/Collectible.js` | Amostras, limites por planeta, coleta, entrega e regeneração |
 | `src/entities/MarketManager.js` | Ofertas, contrato ativo, créditos e compras |
 | `src/entities/MerchantShip.js` | Geometria e animação do cargueiro |
-| `src/environment/Starfield.js` | Céu, iluminação de ambiente por imagem, estrelas e poeira |
+| `src/environment/Starfield.js` | Céu, iluminação de ambiente por imagem, estrelas e rastros de velocidade |
 | `src/ui/HUD.js` | Indicadores, radar, notificações e tela de morte |
 | `src/utils/TextureGenerator.js` | Texturas de Sol, nuvens, fuselagem alternativa e halos por Canvas |
 | `src/audio.js` | Síntese dos sons com Web Audio |
@@ -67,6 +67,8 @@ A nave começa em `(0, 50, 6200)`; o cargueiro fica em torno de `(0, 500, 5200)`
 | C | Alternar câmera próxima, afastada e cockpit |
 | H | Abrir/fechar ajuda |
 | M | Abrir/fechar o mercado, quando próximo do cargueiro |
+
+No cockpit, a câmera acompanha a direção e a rolagem da nave. O casco e os efeitos externos ficam ocultos para liberar a visão, pois o modelo não tem interior de cabine. Ao voltar à terceira pessoa, a câmera sai diretamente para fora do casco e a nave reaparece.
 
 Sem aceleração manual, o voo tende a uma velocidade de cruzeiro de 16,5 unidades/s. A sincronização orbital zera esse movimento relativo e acompanha a translação do planeta; ainda é possível girar a nave. Ela exige proximidade de até 4,5 vezes o raio do planeta. A propulsão manual desativa a sincronização.
 
@@ -149,6 +151,8 @@ Não existe salvamento completo de partida. Não há checkpoints de renascimento
 
 A iluminação solar usa `lightDecay: 0` para permanecer legível na escala do cenário. Órbitas, dimensões, materiais e voo são escolhas de jogo, sem simulação astronômica ou gravitacional física. Picking por clique e ray tracing completo não estão implementados.
 
+O efeito de velocidade usa 240 segmentos finos com brilho decrescente na cauda. Seu volume acompanha a câmera e se adapta ao campo de visão e à proporção da tela, inclusive no turbo de 1.000 unidades/s. Os rastros seguem o fluxo oposto ao voo, ficam quase invisíveis em cruzeiro e aumentam gradualmente com a velocidade. O centro da tela recebe menos brilho; o teste de profundidade permite que objetos próximos ocultem os rastros atrás deles. É um auxílio visual de movimento, sem simulação física de poeira.
+
 ### Asteroides e desempenho
 
 As rochas usam dois lotes `InstancedMesh`. Até 64 asteroides a menos de 1.200 unidades da nave usam a geometria original de 10.976 triângulos; os demais usam 822 triângulos. Antes de preencher os lotes, o jogo verifica cada esfera contra o volume visível da câmera.
@@ -182,11 +186,12 @@ Fontes registradas no material de desenvolvimento fornecido pelo autor: [Blender
 
 ## Manutenção e validação
 
-Execute os comandos do [README](../README.md) a partir da raiz do repositório. A suíte atual contém 19 testes de regressão, incluindo:
+Execute os comandos do [README](../README.md) a partir da raiz do repositório. A suíte atual contém 24 testes de regressão, incluindo:
 
 - ofertas aleatórias, estoque por planeta, entregas parceladas e cancelamento;
 - regeneração, saldo persistido e reinício;
 - sincronização orbital, radar e câmera;
+- cobertura dos rastros nas bordas, direção do fluxo e transição de brilho no turbo;
 - rotações equivalentes a 30, 60 e 144 FPS;
 - manutenção dos efeitos da nave com o GLB;
 - iluminação, LOD, instanciamento e colisões;

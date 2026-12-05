@@ -29,7 +29,7 @@ function fixture() {
     config, planetGroup: new THREE.Group(), samplesCollected: 0
   })) };
   const collectibleManager = new CollectibleManager(new THREE.Scene(), textureGenerator, celestialSystem);
-  const ship = { mesh: new THREE.Group(), health: 30, maxHealth: 30, hullLevel: 0, boostFuel: 40, update() {} };
+  const ship = { mesh: new THREE.Group(), health: 30, maxHealth: 30, hullLevel: 0, boostFuel: 40, update() {}, setCockpitView() {} };
   const controls = new ShipControls(ship, new THREE.PerspectiveCamera(), {});
   const game = { celestialSystem, collectibleManager, ship, controls };
   game.marketManager = new MarketManager(game);
@@ -236,7 +236,60 @@ test('câmera suaviza por tempo, sem extrapolar o alvo no cockpit', () => {
   const game = fixture(); game.controls.cameraMode = 2;
   game.controls.currentLookAt.set(500, 500, 500);
   game.controls.updateCamera(1 / 60, false);
-  assert.ok(game.controls.currentLookAt.distanceTo(new THREE.Vector3(0, 0, 50)) < 1e-8);
+  assert.ok(game.controls.currentLookAt.distanceTo(game.controls.camera.position.clone().add(new THREE.Vector3(0, 0, 50))) < 1e-8);
+});
+
+test('cockpit acompanha direção e rolagem e sai diretamente para fora do casco', () => {
+  const game = fixture();
+  const {controls, ship} = game;
+  controls.cameraMode = 2;
+  ship.mesh.position.set(120, 40, -500);
+  ship.mesh.scale.setScalar(CONFIG.SHIP.scale);
+  for (const rotation of [[0.5, 0.7, 1.2], [Math.PI / 2, 0, 0], [0, 0, Math.PI]]) {
+    ship.mesh.rotation.set(...rotation);
+    controls.updateCamera(1 / 60, true);
+    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(ship.mesh.quaternion);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(ship.mesh.quaternion);
+    assert.ok(controls.camera.getWorldDirection(new THREE.Vector3()).distanceTo(forward) < 1e-8);
+    assert.ok(new THREE.Vector3(0, 1, 0).applyQuaternion(controls.camera.quaternion).distanceTo(up) < 1e-8);
+    assert.ok(controls.camera.position.distanceTo(ship.mesh.localToWorld(controls.cameraOffsets[2].clone())) < 1e-8);
+  }
+  controls.onKeyDown({code: 'KeyC', repeat: false});
+  controls.updateCamera(1 / 144, false);
+  const outside = controls.cameraOffsets[0].clone().applyQuaternion(ship.mesh.quaternion).add(ship.mesh.position);
+  assert.ok(controls.camera.position.distanceTo(outside) < 1e-8);
+  assert.deepEqual(controls.camera.up.toArray(), [0, 1, 0]);
+});
+
+test('cockpit oculta casco e efeitos mesmo com dano e carregamento tardio do GLB', t => {
+  let onLoad;
+  t.mock.method(GLTFLoader.prototype, 'load', (_url, callback) => { onLoad = callback; });
+  const ship = new Ship(new THREE.Scene(), textureGenerator);
+  const controls = new ShipControls(ship, new THREE.PerspectiveCamera(), {});
+  controls.cameraMode = 2;
+  controls.update(1 / 60);
+  assert.equal(ship.proceduralModel.visible, false);
+  assert.equal(ship.effects.visible, false);
+  controls.cameraMode = 0;
+  controls.update(1 / 60);
+  assert.equal(ship.proceduralModel.visible, true);
+  controls.cameraMode = 2;
+  controls.update(1 / 60);
+  const scene = new THREE.Group();
+  scene.add(new THREE.Mesh(new THREE.BoxGeometry(4, 2, 8), new THREE.MeshStandardMaterial()));
+  onLoad({scene});
+  ship.takeDamage(1);
+  controls.update(1 / 60);
+  assert.equal(ship.importedModel.visible, false);
+  assert.equal(ship.proceduralModel.visible, false);
+  assert.equal(ship.effects.visible, false);
+  ship.invulnerableTimer = 0;
+  controls.onKeyDown({code: 'KeyC', repeat: false});
+  controls.update(1 / 60);
+  assert.equal(ship.importedModel.visible, true);
+  assert.equal(ship.proceduralModel.visible, false);
+  assert.equal(ship.effects.visible, true);
+  assert.equal(ship.mesh.visible, true);
 });
 
 test('escudo e propulsores continuam visíveis com o modelo GLB', t => {

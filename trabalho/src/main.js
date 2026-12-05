@@ -530,7 +530,7 @@ export class Game {
     if (flightInfo) {
       this.controls.updateCamera(delta, flightInfo.isBoosting);
       this.asteroidField.updateInstances(this.ship.mesh.position, this.camera);
-      this.starfield.update(this.ship.mesh.position, flightInfo.velocity, flightInfo.isBoosting, delta);
+      this.starfield.update(this.ship.mesh.position, flightInfo.velocity, flightInfo.isBoosting, delta, this.camera);
       this.hud.update(
         this.ship,
         flightInfo,

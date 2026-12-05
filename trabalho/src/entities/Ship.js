@@ -16,6 +16,7 @@ export class Ship {
     this.boostFuel = CONFIG.SHIP.boostMaxFuel;
     this.isDead = false;
     this.invulnerableTimer = 0;
+    this.cockpitView = false;
     this.initModel();
   }
 
@@ -202,6 +203,7 @@ export class Ship {
         this.proceduralModel.visible = false;
         this.mesh.add(importedModel);
         this.importedModel = importedModel;
+        this.setCockpitView(this.cockpitView);
       },
       undefined,
       () => {
@@ -209,6 +211,15 @@ export class Ship {
         console.warn('Modelo Spaceship-HY-21.glb não encontrado; usando nave procedural.');
       }
     );
+  }
+
+  // O GLB só possui o exterior: oculta casco e efeitos na visão do piloto.
+  // Mantém o grupo físico e o estado de dano independentes da câmera.
+  setCockpitView(enabled) {
+    this.cockpitView = enabled;
+    this.proceduralModel.visible = !enabled && !this.importedModel;
+    if (this.importedModel) this.importedModel.visible = !enabled;
+    this.effects.visible = !enabled;
   }
 
   // Aplica dano de colisão com asteroides

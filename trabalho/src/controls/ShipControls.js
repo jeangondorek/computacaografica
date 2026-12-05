@@ -39,6 +39,7 @@ export class ShipControls {
 
     // Modos de câmera (0: 3ª pessoa padrão, 1: 3ª pessoa afastada, 2: 1ª pessoa cockpit)
     this.cameraMode = 0;
+    this.previousCameraMode = 0;
     this.cameraOffsets = [
       new THREE.Vector3(0, 2.2, -7.2),  // Padrão atrás da nave
       new THREE.Vector3(0, 5.0, -16.0), // Ampla visão tática
@@ -253,36 +254,46 @@ export class ShipControls {
   }
 
   updateCamera(delta, isBoosting) {
+    const cockpit = this.cameraMode === 2;
+    const leavingCockpit = this.previousCameraMode === 2 && !cockpit;
+    this.ship.setCockpitView(cockpit);
     const offset = this.cameraOffsets[this.cameraMode].clone();
 
     // Dinâmica de recuo quando em alta velocidade / turbo
-    if (isBoosting && this.cameraMode !== 2) {
+    if (isBoosting && !cockpit) {
       offset.z -= 3.5;
       offset.y += 0.6;
     }
 
     // Posição ideal no espaço global baseada na orientação da nave
-    const idealOffset = offset.applyQuaternion(this.ship.mesh.quaternion);
-    const idealPosition = this.ship.mesh.position.clone().add(idealOffset);
+    const idealPosition = cockpit
+      ? this.ship.mesh.localToWorld(offset)
+      : this.ship.mesh.position.clone().add(offset.applyQuaternion(this.ship.mesh.quaternion));
 
     // Ponto focal para onde a câmera deve olhar (à frente da nave)
-    const lookAheadDist = (this.cameraMode === 2) ? 50 : 25;
+    const lookAheadDist = cockpit ? 50 : 25;
     const lookAhead = new THREE.Vector3(0, 0, lookAheadDist)
       .applyQuaternion(this.ship.mesh.quaternion)
-      .add(this.ship.mesh.position);
+      .add(cockpit ? idealPosition : this.ship.mesh.position);
 
     // Suavização da câmera (Lerp)
-    const lerpFactor = (this.cameraMode === 2) ? 1.0 : 1 - Math.pow(1 - CONFIG.WORLD.CAMERA_LERP, delta * 60);
+    // Ao sair do cockpit, salta para fora do casco antes de exibir a nave.
+    const snapCamera = cockpit || leavingCockpit;
+    const lerpFactor = snapCamera ? 1 : 1 - Math.pow(1 - CONFIG.WORLD.CAMERA_LERP, delta * 60);
     this.camera.position.lerp(idealPosition, lerpFactor);
 
     if (this.currentLookAt.lengthSq() === 0) {
       this.currentLookAt.copy(lookAhead);
     } else {
-      const lookFactor = this.cameraMode === 2 ? 1 : 1 - Math.pow(1 - CONFIG.WORLD.CAMERA_LERP * 1.5, delta * 60);
+      const lookFactor = snapCamera ? 1 : 1 - Math.pow(1 - CONFIG.WORLD.CAMERA_LERP * 1.5, delta * 60);
       this.currentLookAt.lerp(lookAhead, lookFactor);
     }
 
+    // No cockpit, o horizonte acompanha inclusive a rolagem e as voltas completas.
+    this.camera.up.set(0, 1, 0);
+    if (cockpit) this.camera.up.applyQuaternion(this.ship.mesh.quaternion);
     this.camera.lookAt(this.currentLookAt);
+    this.previousCameraMode = this.cameraMode;
 
     // Efeito sutil de FOV dinâmico durante boost
     const speedRatio = Math.min(1, Math.abs(this.speed) / CONFIG.SHIP.maxBoostSpeed);
